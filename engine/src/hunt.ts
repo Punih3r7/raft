@@ -21,6 +21,12 @@ export interface HuntOptions {
   ticks?: number;
   /** Per-tick probability of each chaos action. */
   crashRate?: number;
+  /**
+   * Per-tick probability of crashing the current leader specifically. Leader
+   * loss is what exposes commit-rule bugs, so this runs alongside the random
+   * crash rate.
+   */
+  crashLeaderRate?: number;
   restartRate?: number;
   partitionRate?: number;
   healRate?: number;
@@ -43,6 +49,7 @@ const ALL_NODES: readonly NodeId[] = [0, 1, 2, 3, 4];
 export function huntSeed(seed: number, options: HuntOptions = { seeds: 1 }): ReturnType<Cluster['violations']> {
   const ticks = options.ticks ?? 400;
   const crashRate = options.crashRate ?? 0.02;
+  const crashLeaderRate = options.crashLeaderRate ?? 0.08;
   const restartRate = options.restartRate ?? 0.03;
   const partitionRate = options.partitionRate ?? 0.01;
   const healRate = options.healRate ?? 0.02;
@@ -56,6 +63,10 @@ export function huntSeed(seed: number, options: HuntOptions = { seeds: 1 }): Ret
   for (let tick = 0; tick < ticks; tick += 1) {
     if (nextBool(chaos, crashRate)) {
       cluster.crash(nextInt(chaos, 0, ALL_NODES.length - 1) as NodeId);
+    }
+    if (nextBool(chaos, crashLeaderRate)) {
+      const leader = cluster.leader();
+      if (leader !== null) cluster.crash(leader);
     }
     if (nextBool(chaos, restartRate)) {
       cluster.restart(nextInt(chaos, 0, ALL_NODES.length - 1) as NodeId);
