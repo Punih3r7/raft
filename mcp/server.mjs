@@ -1,10 +1,14 @@
 /**
  * Stdio MCP server for the Raft Chaos Arena.
  *
- * Speaks JSON-RPC 2.0 over newline-delimited stdin and stdout. One headless
+ * Speaks JSON-RPC 2.0 over stdin and stdout in either of the two framings an
+ * MCP client may use: a `Content-Length` header block followed by exactly that
+ * many bytes (what Puku's own client writes, with no trailing newline), or one
+ * JSON object per newline-terminated line. Each response is written in the
+ * framing its request arrived in, and a client may mix the two. One headless
  * `Cluster` lives for the lifetime of the process, so tools mutate shared
- * state. Nothing except JSON-RPC messages is ever written to stdout; every
- * log line goes to stderr.
+ * state. Nothing except JSON-RPC frames is ever written to stdout; every log
+ * line goes to stderr.
  *
  * No third-party dependencies: the engine is compiled to plain JavaScript
  * under `vendor/engine` by `npm run build`, and Node built-ins do the rest.
@@ -75,8 +79,16 @@ export class FrameReader {
 
   /** True when the next bytes look like a `Content-Length` header block. */
   startsWithHeader() {
-    return this.buffer.subarray(0, 'content-length:'.length).toString('latin1').toLowerCase() ===
-      'content-length:';
+    // A header frame starts with a header name and a colon. Deciding on the
+    // first line rather than on the literal prefix "content-length:" also
+    // covers a chunk that splits inside the header name, and a block that
+    // carries other headers before Content-Length. A JSON body never looks
+    // like this: it starts with `{` or `[`.
+    const newline = this.buffer.indexOf(0x0a);
+    const firstLine = this.buffer
+      .subarray(0, newline === -1 ? this.buffer.length : newline)
+      .toString('latin1');
+    return /^[\w-]+\s*:/.test(firstLine);
   }
 
   /** Reads one header-framed message, or null when more bytes are needed. */
@@ -91,12 +103,15 @@ export class FrameReader {
     }
 
     const headerText = this.buffer.subarray(0, terminator).toString('latin1');
-    const match = /content-length:\s*(\d+)\s*$/im.exec(headerText);
     const bodyStart = terminator + 4;
+    const match = /^content-length:\s*(\d+)\s*$/im.exec(headerText);
 
     if (!match) {
       this.buffer = this.buffer.subarray(bodyStart);
-      return { framing: 'header', error: `missing Content-Length header: ${headerText.trim()}` };
+      return {
+        framing: 'header',
+        error: `no usable Content-Length header: ${headerText.trim().slice(0, 120)}`,
+      };
     }
 
     const length = Number(match[1]);
@@ -410,32 +425,32 @@ function main() {
   const server = new Server({ seed: Number(process.env.RAFT_SEED ?? 1), bug });
   log(`started, seed ${server.cluster.seed}, planted bug ${bug ?? 'none'}`);
 
-  const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  const reader = new FrameReader();
 
-  input.on('line', (line) => {
-    const parsed = parseLine(line);
+  /** Writes one response in the framing its request arrived in. */
+  function write(payload, framing) {
+    process.stdout.write(encodeFrame(payload, framing));
+  }
+
+  /** Answers one framed message. */
+  function respond(message) {
+    const framing = message.framing;
+
+    const parsed = parseLine(message.body);
     if (parsed.skip) return;
 
     if (parsed.error) {
       log(`parse error: ${parsed.error}`);
-      process.stdout.write(
-        `${JSON.stringify({
-          jsonrpc: '2.0',
-          id: null,
-          error: { code: PARSE_ERROR, message: parsed.error },
-        })}\n`,
+      write(
+        { jsonrpc: '2.0', id: null, error: { code: PARSE_ERROR, message: parsed.error } },
+        framing,
       );
       return;
     }
 
     const request = parsed.request;
     if (request.jsonrpc !== undefined && request.jsonrpc !== '2.0') {
-      const response = server.error(
-        request.id ?? null,
-        INVALID_REQUEST,
-        'jsonrpc must be "2.0"',
-      );
-      process.stdout.write(`${JSON.stringify(response)}\n`);
+      write(server.error(request.id ?? null, INVALID_REQUEST, 'jsonrpc must be "2.0"'), framing);
       return;
     }
 
@@ -447,10 +462,25 @@ function main() {
       response = server.error(request.id ?? null, INTERNAL_ERROR, String(error));
     }
 
-    if (response) process.stdout.write(`${JSON.stringify(response)}\n`);
+    if (response) write(response, framing);
+  }
+
+  process.stdin.on('data', (chunk) => {
+    for (const message of reader.push(chunk)) {
+      if (message.error) {
+        log(`frame error: ${message.error}`);
+        write(
+          { jsonrpc: '2.0', id: null, error: { code: PARSE_ERROR, message: message.error } },
+          message.framing,
+        );
+        continue;
+      }
+      if (message.skip) continue;
+      respond(message);
+    }
   });
 
-  input.on('close', () => {
+  process.stdin.on('end', () => {
     log('stdin closed, exiting');
     process.exit(0);
   });
