@@ -17,6 +17,7 @@ import {
   healAll,
   partition,
   send,
+  type InFlight,
   type NetworkConfig,
   type NetworkState,
 } from './network';
@@ -156,6 +157,14 @@ export class Cluster {
     // cluster's history and must not violate any property.
     const violations = checkInvariants(this.nodes, this.checker, tick, this.seed);
     this.foundViolations.push(...violations);
+  }
+
+  /** Messages currently queued on the network, with their delivery ticks. */
+  messages(): InFlight[] {
+    return this.network.inFlight.map((item) => ({
+      message: structuredClone(item.message),
+      deliverAt: item.deliverAt,
+    }));
   }
 
   /** Every invariant violation observed so far, in tick order. */

@@ -1,0 +1,13 @@
+{
+  "name": "@raft-chaos/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Raft Chaos Arena UI: SVG ring view over the deterministic engine",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  }
+}
