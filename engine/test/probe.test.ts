@@ -8,10 +8,10 @@ it('probe partition behaviour', () => {
   const leader = cluster.leader();
   cluster.partition([0, 1], [2, 3, 4]);
   cluster.tickFor(60);
-  console.log('leader before', leader);
+  const lines = [`leader before ${leader}, tick ${cluster.tick}`];
   for (const id of [0, 1, 2, 3, 4] as NodeId[]) {
     const n = cluster.node(id);
-    console.log(id, n.role, 'term', n.currentTerm, 'deadline', n.electionDeadline);
+    lines.push(`${id} ${n.role} term=${n.currentTerm} deadline=${n.electionDeadline} votes=${n.votesGranted.join('')}`);
   }
-  console.log('snapshot tick', cluster.tick);
+  throw new Error(lines.join(' | '));
 });
