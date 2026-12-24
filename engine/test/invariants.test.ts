@@ -227,27 +227,46 @@ describe('invariant checker: leader completeness', () => {
 });
 
 describe('cluster reports violations', () => {
-  it('records the tick and seed of a violation', () => {
-    const cluster = new Cluster({ seed: 21 });
-    cluster.tickFor(120);
+  /**
+   * Reaches into the cluster to force two leaders in one term, which no real
+   * run produces. This proves the checker runs inside the tick loop and that
+   * reported violations carry the tick and the seed.
+   */
+  class TamperedCluster extends Cluster {
+    breakSafety(): void {
+      for (const node of this.nodes) {
+        node.role = 'leader';
+        node.currentTerm = 9;
+      }
+    }
+  }
+
+  it('records the tick and seed of a violation found during a tick', () => {
+    const cluster = new TamperedCluster({ seed: 21 });
+    cluster.tickFor(10);
+    expect(cluster.violations()).toEqual([]);
+
+    cluster.breakSafety();
+    cluster.step();
 
     const violations = cluster.violations();
-    for (const violation of violations) {
-      expect(violation.seed).toBe(21);
-      expect(violation.tick).toBeGreaterThan(0);
-      expect(violation.tick).toBeLessThanOrEqual(cluster.tick);
-    }
-    expect(violations.map((violation) => violation.invariant)).toContain('oneLeaderPerTerm');
+    expect(violations).toHaveLength(1);
+    expect(violations[0]!.invariant).toBe('oneLeaderPerTerm');
+    expect(violations[0]!.tick).toBe(cluster.tick);
+    expect(violations[0]!.seed).toBe(21);
+    expect(violations[0]!.detail).toContain('term 9');
   });
 
   it('returns a copy so callers cannot edit the record', () => {
-    const cluster = new Cluster({ seed: 21 });
-    cluster.tickFor(40);
+    const cluster = new TamperedCluster({ seed: 21 });
+    cluster.tickFor(10);
+    cluster.breakSafety();
+    cluster.step();
 
     const first = cluster.violations();
     first.length = 0;
 
-    expect(cluster.violations().length).toBeGreaterThan(0);
+    expect(cluster.violations()).toHaveLength(1);
   });
 });
 

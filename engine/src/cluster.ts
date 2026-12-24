@@ -36,7 +36,7 @@ export class Cluster {
   readonly config: EngineConfig;
   private readonly rng: RngState;
   private readonly network: NetworkState;
-  private readonly nodes: NodeState[];
+  protected readonly nodes: NodeState[];
   private readonly alive: boolean[];
   private readonly checker: CheckerState;
   private readonly foundViolations: Violation[] = [];
