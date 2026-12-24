@@ -23,6 +23,7 @@ One row per problem. Keep entries factual.
 | 17 | 2026-12-24 | Opus 4.8 Auto | mcp | Same | `node --test test/` fails with `ERR_UNSUPPORTED_DIR_IMPORT` on Node 24; a glob works | `node --test "test/*.test.mjs"` | ~20k | no | annoying |
 | 18 | 2026-12-24 | Opus 4.8 Auto | mcp | Same | Wrote `assert.equal(payload.state.nodes).toHaveLength(5)`, which is not an assertion Node's `assert` supports; it threw `ERR_MISSING_ARGS` | `assert.equal(payload.state.nodes.length, 5)` | ~20k | no | wrong-output |
 | 19 | 2026-12-24 | Opus 4.8 Auto | engine-edit | Attackers in `engine/src/attackers`, add tests | Tried to force a "leader replicated to one follower" state by mutating `cluster.node(id)`, but that accessor returns a deep copy, so the mutation was silently discarded and the rule never fired. Found it with a throwaway probe test | Rule tests build the snapshot directly instead of editing a live cluster | ~14k | yes (2nd time) | wrong-output |
+| 20 | 2026-12-25 | Opus 4.8 Auto | engine-edit | Experiment runner, run with a small N so it finishes quickly | Reported "12m14s" as a small run without timing it first, and the first defaults (20 seeds, budget 150) produced an all-zero table in 12 minutes; a 5-seed run still took minutes | Time a single cell before choosing defaults; report the runtime and the all-zero result plainly | ~12k | no | wrong-output |
 
 **Stage values:** rules, plan, engine-edit, summarization, mcp, hooks, browser-test, report.
 **Severity:** blocker, wrong-output, annoying, cosmetic.
@@ -43,3 +44,4 @@ One row per problem. Keep entries factual.
 | 9. Chaos actions + UI wiring (prompt 9) | no | 1 | Opus 4.8 Auto | Row 15. Final run: engine 196/196 passing, typecheck clean; ui build succeeded. |
 | 10. MCP stdio server (prompt 10) | no | 3 | Opus 4.8 Auto | Rows 16-18. Final run: 17/17 passing, and a manual stdin pipe returned valid JSON-RPC with logs only on stderr. |
 | 11. Attackers (prompt 11) | no | 1 | Opus 4.8 Auto | Row 19. Final run: engine 223/223, mcp 17/17, ui build succeeded. |
+| 12. Experiment runner (prompt 12) | no | 1 | Opus 4.8 Auto | Row 20. Runner written, outputs written; every cell reported zero violations. |
