@@ -20,6 +20,7 @@ run is reproducible from its seed.
 | `docs/day1-summary.md` | Engine design notes and gaps |
 | `docs/bug-log.md` | Log of Puku (editor/agent) mistakes, one row each |
 | `results/experiment.json` | Raw per-seed experiment output |
+| `results/hunt-comparison.json` | Hunt numbers used in the results comparison |
 
 ## Requirements
 
@@ -154,10 +155,9 @@ touch the cluster themselves.
 ## Experiment
 
 `engine/src/experiment.ts` crosses every planted bug with every attacker, runs
-N seeds under a fixed action budget, and records how many attacker actions it
-took to reach the first violation — or that none occurred within the budget. It
-writes raw per-seed output to `results/experiment.json` and a Markdown table to
-`docs/results.md`.
+N seeds under a fixed action budget, advancing a fixed number of ticks after
+each action, and records how many attacker actions it took to reach the first
+violation — or that none occurred within the budget.
 
 ```bash
 cd engine
@@ -178,11 +178,12 @@ numbers to `results/hunt-comparison.json`, and a Markdown report to
 
 ### Recorded results
 
-Generated 2026-12-24T20:46:26.422Z. Seeds 1–200, action budget 300, 5 ticks
-advanced per action.
+Reproduced from `docs/results.md`, generated 2026-12-24T20:46:26.422Z.
+
+Seeds 1–200, action budget 300, 5 tick(s) advanced per action.
 
 | Planted bug | Attacker | Seeds | Runs with violation | Runs without | Mean actions to first violation |
-|---|---|---:|---:|---:|---|
+|---|---|---|---|---|---|
 | none | random | 200 | 0 | 200 | — |
 | none | scripted | 200 | 0 | 200 | — |
 | skipLogUpToDateCheck | random | 200 | 89 | 111 | 148.7 |
@@ -190,14 +191,27 @@ advanced per action.
 | commitOldTermEntries | random | 200 | 0 | 200 | — |
 | commitOldTermEntries | scripted | 200 | 0 | 200 | — |
 
-The random attacker reaches `skipLogUpToDateCheck` in 89 of 200 seeds. No
-attacker reached `commitOldTermEntries`, and the scripted attacker reached
-neither bug. For comparison, the seed hunt needs 5 seeds to see
-`skipLogUpToDateCheck` and 69 to see `commitOldTermEntries`, and finds 146 and 8
-violating seeds respectively over 500. The hunt is a different driver — it
-applies crashes, restarts, partitions, heals and writes on its own schedule with
-no action budget and no per-action tick spacing — so the two counts are not
-comparable. `docs/results.md` states this alongside the table.
+The table shows that the random attacker reached `skipLogUpToDateCheck` in 89
+of 200 seeds at this budget and tick spacing, and that it reached
+`commitOldTermEntries` in none of them. It does not show that
+`commitOldTermEntries` is unreachable by that attacker, nor that the scripted
+attacker cannot reach either bug — only that neither happened within 200 seeds,
+300 actions and 5 ticks per action.
+
+Measured separately by `src/hunt.ts` (2026-12-24T20:47:00.078Z), which drives random crashes, leader-targeted crashes, restarts, partitions, heals and writes directly instead of going through an attacker.
+
+| Planted bug | Hunt seeds | Violating seeds | First violating seed | Invariant |
+|---|---:|---:|---:|---|
+| none | 500 | 0 | — | — |
+| skipLogUpToDateCheck | 500 | 146 | 5 | leaderCompleteness |
+| commitOldTermEntries | 500 | 8 | 69 | leaderCompleteness |
+
+The hunt and the attackers are different drivers, so their violation counts
+measure different things and are not comparable: the hunt applies its own
+schedule with no action budget and no per-action tick spacing, while an attacker
+chooses one action at a time from a `get_state` snapshot. "First violating seed"
+is how many seeds the hunt needed to see the bug once — 5 for
+`skipLogUpToDateCheck`, 69 for `commitOldTermEntries` — not a requirement.
 
 ## Limitations
 
@@ -229,12 +243,10 @@ comparable. `docs/results.md` states this alongside the table.
 - **The scripted attacker reached neither bug.** At 200 seeds, budget 300 and 5
   ticks per action it produced zero violations in every cell. That is a property
   of its six fixed rules, not evidence that the bugs are unreachable by it.
-- **Bug 2 is rare.** Only 8 of 500 seeds trigger `commitOldTermEntries` in the
-  hunt, and only with a leader-targeted crash profile. Random crashes,
-  partitions and writes alone never triggered it.
-- **Bug 2 stayed out of reach for both attackers.** The hunt reaches
-  `commitOldTermEntries` in 8 of 500 seeds, and only with a leader-targeted
-  crash profile; no attacker run triggered it.
+- **Bug 2 is rare and no attacker reached it.** Only 8 of 500 seeds trigger
+  `commitOldTermEntries` in the hunt, and only with a leader-targeted crash
+  profile; random crashes, partitions and writes alone never triggered it. No
+  attacker run triggered it either.
 
 **Unverified**
 
