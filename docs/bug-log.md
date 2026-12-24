@@ -22,6 +22,7 @@ One row per problem. Keep entries factual.
 | 16 | 2026-12-24 | Opus 4.8 Auto | mcp | Stdio MCP server with no third-party dependencies | Assumed Node 24 could strip TypeScript types at runtime; this build reports `ERR_NO_TYPESCRIPT`, so the plan was wrong. Switched to compiling the engine to `mcp/vendor/engine` with the TypeScript compiler the repo already uses | Node loads plain JS; the server still has no runtime dependencies | ~20k | no | wrong-output |
 | 17 | 2026-12-24 | Opus 4.8 Auto | mcp | Same | `node --test test/` fails with `ERR_UNSUPPORTED_DIR_IMPORT` on Node 24; a glob works | `node --test "test/*.test.mjs"` | ~20k | no | annoying |
 | 18 | 2026-12-24 | Opus 4.8 Auto | mcp | Same | Wrote `assert.equal(payload.state.nodes).toHaveLength(5)`, which is not an assertion Node's `assert` supports; it threw `ERR_MISSING_ARGS` | `assert.equal(payload.state.nodes.length, 5)` | ~20k | no | wrong-output |
+| 19 | 2026-12-24 | Opus 4.8 Auto | engine-edit | Attackers in `engine/src/attackers`, add tests | Tried to force a "leader replicated to one follower" state by mutating `cluster.node(id)`, but that accessor returns a deep copy, so the mutation was silently discarded and the rule never fired. Found it with a throwaway probe test | Rule tests build the snapshot directly instead of editing a live cluster | ~14k | yes (2nd time) | wrong-output |
 
 **Stage values:** rules, plan, engine-edit, summarization, mcp, hooks, browser-test, report.
 **Severity:** blocker, wrong-output, annoying, cosmetic.
@@ -41,3 +42,4 @@ One row per problem. Keep entries factual.
 | 8. ui/ Vite + React app (prompt 8) | no | 1 | Opus 4.8 Auto | Wrong import paths (row 13) and inaccurate UI copy (row 14). Build succeeded after the path fix; engine tests still 160/160. |
 | 9. Chaos actions + UI wiring (prompt 9) | no | 1 | Opus 4.8 Auto | Row 15. Final run: engine 196/196 passing, typecheck clean; ui build succeeded. |
 | 10. MCP stdio server (prompt 10) | no | 3 | Opus 4.8 Auto | Rows 16-18. Final run: 17/17 passing, and a manual stdin pipe returned valid JSON-RPC with logs only on stderr. |
+| 11. Attackers (prompt 11) | no | 1 | Opus 4.8 Auto | Row 19. Final run: engine 223/223, mcp 17/17, ui build succeeded. |

@@ -28,6 +28,7 @@ export function getState(cluster) {
                 term: node.currentTerm,
                 commitIndex: node.commitIndex,
                 logLength: node.log.length,
+                votedFor: node.votedFor,
             };
         }),
         dropRate: cluster.dropRate,
