@@ -35,7 +35,7 @@ class RawClient {
     this.child.stdin.write(chunk);
   }
 
-  /** Polls stdout until it contains `count` complete frames. */
+  /** Polls stdout until it holds `count` complete frames, then returns them. */
   async waitForFrames(count) {
     const deadline = Date.now() + 10_000;
     while (readFrames(this.stdout).length < count && Date.now() < deadline) {
@@ -66,9 +66,9 @@ function lineFrame(payload) {
 }
 
 /**
- * Reads every complete frame in `text`, in order, whichever framing each one
- * uses. Written independently of the server's own reader so the tests check
- * the server rather than restate its logic.
+ * Reads every complete frame in `text`, in order, whichever framing each uses.
+ * Written independently of the server's own reader, so these tests check the
+ * server rather than restate its logic.
  */
 function readFrames(text) {
   const frames = [];
@@ -95,29 +95,18 @@ function readFrames(text) {
   }
   return frames;
 }
-    const terminator = rest.indexOf('\r\n\r\n');
-    if (terminator === -1) break;
-    const match = /^content-length:\s*(\d+)\s*$/im.exec(rest.slice(0, terminator));
-    assert.ok(match, `header frame declares a length: ${rest.slice(0, terminator)}`);
-    const length = Number(match[1]);
-    const start = terminator + 4;
-    if (rest.length < start + length) break;
-    frames.push(rest.slice(start, start + length));
-    rest = rest.slice(start + length);
-  }
-  return frames;
-}
 
 describe('Content-Length framing', () => {
   it('answers initialize sent as a header frame, in the same framing', async () => {
     const client = new RawClient();
     client.write(headerFrame({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }));
 
-    const frames = await client.waitForFrames(1, readHeaderFrames);
+    const frames = await client.waitForFrames(1);
     await client.close();
 
     assert.match(client.stdout, /^Content-Length: \d+\r\n\r\n/, 'reply is header-framed');
-    const response = JSON.parse(frames[0]);
+    assert.equal(frames[0].framing, 'header');
+    const response = JSON.parse(frames[0].body);
     assert.equal(response.id, 1);
     assert.equal(response.result.serverInfo.name, 'raft-chaos-arena');
     assert.equal(response.result.protocolVersion, '2024-11-05');
@@ -126,7 +115,7 @@ describe('Content-Length framing', () => {
   it('runs a tool call sent as a header frame', async () => {
     const client = new RawClient();
     client.write(headerFrame({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }));
-    await client.waitForFrames(1, readHeaderFrames);
+    await client.waitForFrames(1);
 
     client.write(
       headerFrame({
@@ -136,10 +125,10 @@ describe('Content-Length framing', () => {
         params: { name: 'tick', arguments: { ticks: 60 } },
       }),
     );
-    const frames = await client.waitForFrames(2, readHeaderFrames);
+    const frames = await client.waitForFrames(2);
     await client.close();
 
-    const payload = JSON.parse(JSON.parse(frames[1]).result.content[0].text);
+    const payload = JSON.parse(JSON.parse(frames[1].body).result.content[0].text);
     assert.equal(payload.ok, true);
     assert.equal(payload.state.tick, 60);
     assert.notEqual(payload.state.leader, null, 'a leader was elected');
@@ -163,10 +152,10 @@ describe('Content-Length framing', () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
     }
 
-    const frames = await client.waitForFrames(1, readHeaderFrames);
+    const frames = await client.waitForFrames(1);
     await client.close();
 
-    const response = JSON.parse(frames[0]);
+    const response = JSON.parse(frames[0].body);
     assert.equal(response.id, 7, 'the split body was reassembled whole');
     assert.equal(JSON.parse(response.result.content[0].text).type, 'get_state');
   });
@@ -180,11 +169,11 @@ describe('Content-Length framing', () => {
       ]),
     );
 
-    const frames = await client.waitForFrames(2, readHeaderFrames);
+    const frames = await client.waitForFrames(2);
     await client.close();
 
-    assert.equal(JSON.parse(frames[0]).id, 1);
-    const list = JSON.parse(frames[1]);
+    assert.equal(JSON.parse(frames[0].body).id, 1);
+    const list = JSON.parse(frames[1].body);
     assert.equal(list.id, 2);
     assert.equal(list.result.tools.length, 8);
   });
@@ -199,13 +188,13 @@ describe('Content-Length framing', () => {
         params: { name: 'client_write', arguments: { key: 'kéy→', value: 1 } },
       }),
     );
-    await client.waitForFrames(1, readHeaderFrames);
+    await client.waitForFrames(1);
     client.write(headerFrame({ jsonrpc: '2.0', id: 4, method: 'tools/list' }));
 
-    const frames = await client.waitForFrames(2, readHeaderFrames);
+    const frames = await client.waitForFrames(2);
     await client.close();
 
-    assert.equal(JSON.parse(frames[1]).id, 4, 'the frame after a multi-byte body is intact');
+    assert.equal(JSON.parse(frames[1].body).id, 4, 'the frame after a multi-byte body is intact');
   });
 
   it('does not answer a header-framed notification', async () => {
@@ -227,38 +216,27 @@ describe('Content-Length framing', () => {
       ]),
     );
 
-    const frames = await client.waitForFrames(1, readHeaderFrames);
+    const frames = await client.waitForFrames(1);
     await client.close();
 
-    const response = JSON.parse(frames[0]);
+    assert.equal(frames[0].framing, 'header');
+    const response = JSON.parse(frames[0].body);
     assert.equal(response.error.code, -32700);
     assert.equal(response.id, null);
   });
 });
 
 describe('newline framing alongside header framing', () => {
-  /** Reads complete newline-terminated lines from `text`. */
-  function readLines(text) {
-    const lines = [];
-    let rest = text;
-    for (;;) {
-      const newline = rest.indexOf('\n');
-      if (newline === -1) break;
-      lines.push(rest.slice(0, newline));
-      rest = rest.slice(newline + 1);
-    }
-    return lines;
-  }
-
   it('still answers a newline-delimited request with a newline-delimited reply', async () => {
     const client = new RawClient();
     client.write(lineFrame({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }));
 
-    const lines = await client.waitForFrames(1, readLines);
+    const frames = await client.waitForFrames(1);
     await client.close();
 
     assert.doesNotMatch(client.stdout, /Content-Length/, 'reply is not header-framed');
-    const response = JSON.parse(lines[0]);
+    assert.equal(frames[0].framing, 'line');
+    const response = JSON.parse(frames[0].body);
     assert.equal(response.id, 1);
     assert.equal(response.result.serverInfo.name, 'raft-chaos-arena');
   });
@@ -272,42 +250,44 @@ describe('newline framing alongside header framing', () => {
       ]),
     );
 
-    const lines = await client.waitForFrames(2, readLines);
+    const frames = await client.waitForFrames(2);
     await client.close();
 
-    assert.equal(JSON.parse(lines[0]).id, 1);
-    assert.equal(JSON.parse(lines[1]).id, 2);
+    assert.equal(JSON.parse(frames[0].body).id, 1);
+    assert.equal(JSON.parse(frames[1].body).id, 2);
   });
 
   it('replies in each framing when the two are mixed on one connection', async () => {
     const client = new RawClient();
     client.write(headerFrame({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }));
-    await client.waitForFrames(1, readHeaderFrames);
+    const first = await client.waitForFrames(1);
+    assert.equal(first[0].framing, 'header');
 
     client.write(lineFrame({ jsonrpc: '2.0', id: 2, method: 'tools/list' }));
-    const lines = await client.waitForFrames(1, readLines);
-    assert.equal(JSON.parse(lines[0]).id, 2, 'the line request got a line reply');
+    const second = await client.waitForFrames(2);
+    assert.equal(second[1].framing, 'line', 'the line request got a line reply');
+    assert.equal(JSON.parse(second[1].body).id, 2);
 
     client.write(headerFrame({ jsonrpc: '2.0', id: 3, method: 'ping' }));
-    const frames = await client.waitForFrames(2, readHeaderFrames);
+    const third = await client.waitForFrames(3);
     await client.close();
 
-    assert.equal(JSON.parse(frames[1]).id, 3, 'the header request got a header reply');
+    assert.equal(third[2].framing, 'header', 'the header request got a header reply');
+    assert.equal(JSON.parse(third[2].body).id, 3);
   });
 
   it('keeps stdout free of anything but frames', async () => {
     const client = new RawClient();
     client.write(headerFrame({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }));
-    await client.waitForFrames(1, readHeaderFrames);
+    await client.waitForFrames(1);
     client.write(lineFrame({ jsonrpc: '2.0', id: 2, method: 'tools/list' }));
-    await client.waitForFrames(1, readLines);
+    await client.waitForFrames(2);
     await client.close();
 
-    // Every byte of stdout is either a header block or a JSON line.
-    const stripped = client.stdout.replace(/Content-Length: \d+\r\n\r\n/g, '');
-    for (const line of stripped.split('\n')) {
-      if (line.length === 0) continue;
-      assert.doesNotThrow(() => JSON.parse(line), `stdout is JSON: ${line}`);
+    const frames = readFrames(client.stdout);
+    assert.equal(frames.length, 2);
+    for (const frame of frames) {
+      assert.doesNotThrow(() => JSON.parse(frame.body), `frame body is JSON: ${frame.body}`);
     }
     assert.match(client.stderr, /raft-chaos-mcp/, 'logs went to stderr');
   });

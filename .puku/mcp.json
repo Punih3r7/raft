@@ -4,6 +4,11 @@
       "command": "node",
       "args": ["mcp/server.mjs"],
       "cwd": "."
+    },
+    "raft-chaos-arena-bug1": {
+      "command": "node",
+      "args": ["mcp/server.mjs", "--bug=skipLogUpToDateCheck"],
+      "cwd": "."
     }
   }
 }
