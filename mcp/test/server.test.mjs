@@ -173,7 +173,7 @@ describe('mcp stdio server', () => {
     assert.equal(payload.type, 'get_state');
     assert.equal(payload.state.tick, 0);
     assert.equal(payload.state.leader, null);
-    assert.equal(payload.state.nodes).toHaveLength(5);
+    assert.equal(payload.state.nodes.length, 5);
     for (const node of payload.state.nodes) {
       assert.equal(node.role, 'follower');
       assert.equal(node.term, 0);

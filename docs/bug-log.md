@@ -19,6 +19,9 @@ One row per problem. Keep entries factual.
 | 13 | 2026-12-24 | Opus 4.8 Auto | ui-edit | Build `ui/` with Vite + React over `../engine` | Wrote three components importing `../theme` although `theme.ts` sits in `src/` alongside them; `tsc` failed with TS2307 on all three. Fixed the import paths | Sibling modules import as `./theme` | ~13k | no | wrong-output |
 | 14 | 2026-12-24 | Opus 4.8 Auto | ui-edit | Same | Copy in `App.tsx` said "Click a node's block to watch its log", but no such interaction exists; the header text was left unchanged in the shipped build | UI copy describes only what the app does | ~13k | no | wrong-output |
 | 15 | 2026-12-24 | Opus 4.8 Auto | ui-edit | Chaos actions in `engine/src/chaos.ts` used from the UI | Left the "Send command to leader" button disabled whenever there was no leader, so the UI could never exercise the `client_write` failure path that `applyAction` exists to report | Button always enabled; the failure comes back as a result object and is shown in the status line | ~9k | no | wrong-output |
+| 16 | 2026-12-24 | Opus 4.8 Auto | mcp | Stdio MCP server with no third-party dependencies | Assumed Node 24 could strip TypeScript types at runtime; this build reports `ERR_NO_TYPESCRIPT`, so the plan was wrong. Switched to compiling the engine to `mcp/vendor/engine` with the TypeScript compiler the repo already uses | Node loads plain JS; the server still has no runtime dependencies | ~20k | no | wrong-output |
+| 17 | 2026-12-24 | Opus 4.8 Auto | mcp | Same | `node --test test/` fails with `ERR_UNSUPPORTED_DIR_IMPORT` on Node 24; a glob works | `node --test "test/*.test.mjs"` | ~20k | no | annoying |
+| 18 | 2026-12-24 | Opus 4.8 Auto | mcp | Same | Wrote `assert.equal(payload.state.nodes).toHaveLength(5)`, which is not an assertion Node's `assert` supports; it threw `ERR_MISSING_ARGS` | `assert.equal(payload.state.nodes.length, 5)` | ~20k | no | wrong-output |
 
 **Stage values:** rules, plan, engine-edit, summarization, mcp, hooks, browser-test, report.
 **Severity:** blocker, wrong-output, annoying, cosmetic.
@@ -37,3 +40,4 @@ One row per problem. Keep entries factual.
 | 7. Planted bugs + hunt (prompt 7) | no | 2 | Opus 4.8 Auto | Checker false positive found by the hunt itself (row 10), bug 2 unreachable under the first chaos profile (row 11), test timeouts (row 12). Final run: 160/160 passing, typecheck clean. |
 | 8. ui/ Vite + React app (prompt 8) | no | 1 | Opus 4.8 Auto | Wrong import paths (row 13) and inaccurate UI copy (row 14). Build succeeded after the path fix; engine tests still 160/160. |
 | 9. Chaos actions + UI wiring (prompt 9) | no | 1 | Opus 4.8 Auto | Row 15. Final run: engine 196/196 passing, typecheck clean; ui build succeeded. |
+| 10. MCP stdio server (prompt 10) | no | 3 | Opus 4.8 Auto | Rows 16-18. Final run: 17/17 passing, and a manual stdin pipe returned valid JSON-RPC with logs only on stderr. |

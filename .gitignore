@@ -1,5 +1,6 @@
 node_modules/
 dist/
+mcp/vendor/engine/
 .env
 *.log
 ops/state/
