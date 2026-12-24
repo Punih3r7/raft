@@ -9,7 +9,8 @@
  * table to `docs/results.md`. Run it with `npm run experiment`.
  *
  * Environment: `EXPERIMENT_SEEDS` (default 20), `EXPERIMENT_BUDGET` (default
- * 150) and `EXPERIMENT_TICKS_PER_ACTION` (default 1).
+ * 150), `EXPERIMENT_TICKS_PER_ACTION` (default 1) and `EXPERIMENT_HUNT_SEEDS`
+ * (default 500, 0 to skip the hunt comparison).
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -19,6 +20,7 @@ import { RandomAttacker, ScriptedAttacker, isWait, type Attacker } from './attac
 import { applyAction, getState } from './chaos';
 import { Cluster } from './cluster';
 import { DEFAULT_CONFIG, NO_BUGS, type EngineConfig, type PlantedBugs } from './config';
+import { runHunt } from './hunt';
 
 export interface ExperimentOptions {
   /** Number of seeds per cell, starting at `startSeed`. */
@@ -59,6 +61,26 @@ export interface ExperimentResult {
   options: Required<ExperimentOptions>;
   generatedAt: string;
   cells: CellResult[];
+}
+
+/**
+ * Seed-hunt numbers for the same planted bugs, measured separately by
+ * `src/hunt.ts` and stored in `results/hunt-comparison.json`. Included in the
+ * markdown so the two sources of evidence sit next to each other.
+ */
+export interface HuntComparisonRow {
+  bug: keyof PlantedBugs | 'none';
+  /** Seeds the hunt tried. */
+  seeds: number;
+  violatingSeeds: number;
+  /** First seed that violated, or null. */
+  firstViolatingSeed: number | null;
+  invariant: string | null;
+}
+
+export interface HuntComparison {
+  generatedAt: string;
+  rows: HuntComparisonRow[];
 }
 
 const BUGS: readonly (keyof PlantedBugs | 'none')[] = [
@@ -171,12 +193,32 @@ export function runExperiment(options: ExperimentOptions): ExperimentResult {
   };
 }
 
+/**
+ * Runs the seed hunt for the same three bug configurations, so the markdown
+ * can put hunt evidence next to attacker evidence. This is a separate
+ * measurement: the hunt drives the cluster directly, not through an attacker.
+ */
+export function runHuntComparison(seeds: number): HuntComparison {
+  const rows: HuntComparisonRow[] = BUGS.map((bug) => {
+    const result = runHunt({ seeds, config: configFor(bug) });
+    const first = result.firstViolations.get(result.violatingSeeds[0] as number);
+    return {
+      bug,
+      seeds,
+      violatingSeeds: result.violatingSeeds.length,
+      firstViolatingSeed: result.violatingSeeds[0] ?? null,
+      invariant: first?.invariant ?? null,
+    };
+  });
+  return { generatedAt: new Date().toISOString(), rows };
+}
+
 function formatMean(mean: number | null): string {
   return mean === null ? '—' : mean.toFixed(1);
 }
 
 /** Markdown table plus a short note on what the numbers are and are not. */
-export function renderMarkdown(result: ExperimentResult): string {
+export function renderMarkdown(result: ExperimentResult, hunt?: HuntComparison): string {
   const lines: string[] = [];
   lines.push('# Experiment results');
   lines.push('');
@@ -215,6 +257,72 @@ export function renderMarkdown(result: ExperimentResult): string {
     '- A cell with zero violations does not show that the attacker cannot trigger the bug at ' +
       'all — only that it did not within this seed range and action budget.',
   );
+
+  // Plain statement of what the attackers did and did not reach.
+  const reached = result.cells.filter((cell) => cell.bug !== 'none' && cell.runsWithViolation > 0);
+  const unreached = BUGS.filter(
+    (bug) => bug !== 'none' && !reached.some((cell) => cell.bug === bug),
+  );
+
+  lines.push('');
+  lines.push('## Findings');
+  lines.push('');
+  if (reached.length === 0) {
+    lines.push(
+      'Neither attacker triggered any planted bug in this run. Every cell is zero.',
+    );
+  } else {
+    for (const cell of reached) {
+      lines.push(
+        `- \`${cell.bug}\` with the ${cell.attacker} attacker: triggered in ` +
+          `${cell.runsWithViolation} of ${cell.seeds} seeds, after a mean of ` +
+          `${formatMean(cell.meanActionsToViolation)} actions.`,
+      );
+    }
+  }
+  for (const bug of unreached) {
+    lines.push(
+      `- \`${bug}\`: no attacker triggered it. Within this seed range, action budget and ` +
+        'tick spacing the attackers did not reach this bug; this is not evidence that the ' +
+        'bug is unreachable by them.',
+    );
+  }
+  lines.push(
+    '- The `none` row is the control: with both bugs off, any violation would mean the ' +
+      'checker or the engine is wrong rather than the planted bug.',
+  );
+
+  if (hunt) {
+    lines.push('');
+    lines.push('## Comparison with the seed hunt');
+    lines.push('');
+    lines.push(
+      `Measured separately by \`src/hunt.ts\` (${hunt.generatedAt}), which drives random ` +
+        'crashes, leader-targeted crashes, restarts, partitions, heals and writes directly ' +
+        'instead of going through an attacker.',
+    );
+    lines.push('');
+    lines.push('| Planted bug | Hunt seeds | Violating seeds | First violating seed | Invariant |');
+    lines.push('|---|---:|---:|---:|---|');
+    for (const row of hunt.rows) {
+      lines.push(
+        `| ${row.bug} | ${row.seeds} | ${row.violatingSeeds} | ` +
+          `${row.firstViolatingSeed ?? '—'} | ${row.invariant ?? '—'} |`,
+      );
+    }
+    lines.push('');
+    lines.push(
+      '- The hunt and the attackers are different drivers: the hunt applies crashes, restarts, ' +
+        'partitions, heals and writes on its own schedule with no action budget and no per-action ' +
+        'tick spacing, while an attacker chooses one action at a time from a `get_state` ' +
+        'snapshot. The two violation counts measure different things and are not comparable.',
+    );
+    lines.push(
+      '- "First violating seed" is how many seeds the hunt needed to see the bug once; it is ' +
+        'the smallest seed range in which the bug showed up, not a requirement.',
+    );
+  }
+
   lines.push('');
   return lines.join('\n');
 }
@@ -229,17 +337,25 @@ function main(): void {
 
   const result = runExperiment({ seeds, actionBudget, ticksPerAction });
 
+  // Hunt numbers are only a comparison point, so they are opt-out for quick runs.
+  const huntSeeds = Number(process.env.EXPERIMENT_HUNT_SEEDS ?? 500);
+  const hunt = huntSeeds > 0 ? runHuntComparison(huntSeeds) : undefined;
+
   // Outputs live at the project root, whatever directory the script is run from.
   const projectRoot = fileURLToPath(new URL('../../', import.meta.url));
   const jsonPath = join(projectRoot, 'results', 'experiment.json');
   mkdirSync(dirname(jsonPath), { recursive: true });
   writeFileSync(jsonPath, `${JSON.stringify(result, null, 2)}\n`, 'utf8');
 
+  const huntPath = join(projectRoot, 'results', 'hunt-comparison.json');
+  if (hunt) writeFileSync(huntPath, `${JSON.stringify(hunt, null, 2)}\n`, 'utf8');
+
+  const markdown = renderMarkdown(result, hunt);
   const markdownPath = join(projectRoot, 'docs', 'results.md');
   mkdirSync(dirname(markdownPath), { recursive: true });
-  writeFileSync(markdownPath, renderMarkdown(result), 'utf8');
+  writeFileSync(markdownPath, markdown, 'utf8');
 
-  process.stdout.write(renderMarkdown(result));
+  process.stdout.write(markdown);
   process.stdout.write(`\nWrote ${jsonPath} and ${markdownPath}\n`);
 }
 
