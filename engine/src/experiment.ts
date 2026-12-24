@@ -7,6 +7,9 @@
  *
  * Writes raw per-seed results to `results/experiment.json` and a markdown
  * table to `docs/results.md`. Run it with `npm run experiment`.
+ *
+ * Environment: `EXPERIMENT_SEEDS` (default 20), `EXPERIMENT_BUDGET` (default
+ * 150) and `EXPERIMENT_TICKS_PER_ACTION` (default 1).
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -219,8 +222,12 @@ export function renderMarkdown(result: ExperimentResult): string {
 function main(): void {
   const seeds = Number(process.env.EXPERIMENT_SEEDS ?? 20);
   const actionBudget = Number(process.env.EXPERIMENT_BUDGET ?? 150);
+  const ticksPerAction = Number(process.env.EXPERIMENT_TICKS_PER_ACTION ?? 1);
+  if (!Number.isInteger(ticksPerAction) || ticksPerAction < 1) {
+    throw new Error('EXPERIMENT_TICKS_PER_ACTION must be a positive integer');
+  }
 
-  const result = runExperiment({ seeds, actionBudget });
+  const result = runExperiment({ seeds, actionBudget, ticksPerAction });
 
   // Outputs live at the project root, whatever directory the script is run from.
   const projectRoot = fileURLToPath(new URL('../../', import.meta.url));
