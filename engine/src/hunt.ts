@@ -55,7 +55,9 @@ export function huntSeed(seed: number, options: HuntOptions = { seeds: 1 }): Ret
   const healRate = options.healRate ?? 0.02;
   const writeRate = options.writeRate ?? 0.1;
 
-  const cluster = new Cluster({ seed, config: options.config });
+  const cluster = new Cluster(
+    options.config ? { seed, config: options.config } : { seed },
+  );
   // A second stream drives the operator, so chaos does not disturb the
   // engine's own RNG sequence.
   const chaos = createRng(seed * 7919 + 13);
