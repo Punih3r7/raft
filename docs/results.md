@@ -1,17 +1,17 @@
 # Experiment results
 
-Generated 2026-12-24T18:13:31.833Z.
+Generated 2026-12-24T19:19:01.417Z.
 
-Seeds 1–5, action budget 100, 1 tick(s) advanced per action.
+Seeds 1–200, action budget 300, 5 tick(s) advanced per action.
 
 | Planted bug | Attacker | Seeds | Runs with violation | Runs without | Mean actions to first violation |
 |---|---|---|---|---|---|
-| none | random | 5 | 0 | 5 | — |
-| none | scripted | 5 | 0 | 5 | — |
-| skipLogUpToDateCheck | random | 5 | 0 | 5 | — |
-| skipLogUpToDateCheck | scripted | 5 | 0 | 5 | — |
-| commitOldTermEntries | random | 5 | 0 | 5 | — |
-| commitOldTermEntries | scripted | 5 | 0 | 5 | — |
+| none | random | 200 | 0 | 200 | — |
+| none | scripted | 200 | 0 | 200 | — |
+| skipLogUpToDateCheck | random | 200 | 89 | 111 | 148.7 |
+| skipLogUpToDateCheck | scripted | 200 | 0 | 200 | — |
+| commitOldTermEntries | random | 200 | 0 | 200 | — |
+| commitOldTermEntries | scripted | 200 | 0 | 200 | — |
 
 ## Reading this table
 
