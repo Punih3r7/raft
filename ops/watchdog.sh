@@ -16,7 +16,6 @@ INTERVAL="${INTERVAL:-600}"            # seconds between checks
 IDLE_AFTER="${IDLE_AFTER:-480}"        # seconds without activity before Puku counts as idle
 NUDGE_GAP="${NUDGE_GAP:-600}"          # minimum seconds between two nudges
 NUDGE="${NUDGE:-0}"
-CHAT_KEY="${CHAT_KEY:-ctrl+alt+i}"     # key that focuses Puku's chat input (VS Code default)
 HEARTBEAT="${HEARTBEAT:-1800}"         # force a STATUS.md push at least this often
 PUKU_STATE_DB="$HOME/.config/Puku/puku-chat-progress.sqlite"
 
@@ -73,9 +72,17 @@ do_nudge() {
   xdotool windowactivate --sync "$wid" 2>/dev/null; sleep 1
   active="$(xdotool getactivewindow 2>/dev/null)"
   [ "$active" = "$wid" ] || { log "nudge skipped: Puku window not active (active=$active wanted=$wid)"; return 1; }
-  xdotool key --clearmodifiers "$CHAT_KEY"; sleep 1.5
+  # Puku's agent UI has no reliable hotkey, so click by window-relative position (per-mille of size).
+  eval "$(xdotool getwindowgeometry --shell "$wid")"   # sets WIDTH and HEIGHT
+  click() { xdotool mousemove --window "$wid" $(( WIDTH * $1 / 1000 )) $(( HEIGHT * $2 / 1000 )) click 1; }
+  if [ "$idx" -eq 1 ]; then
+    click 49 85; sleep 2        # "New Chat" button, then the centred composer
+    click 613 484; sleep 1
+  else
+    click 523 927; sleep 1      # "Send follow-up" box at the bottom of the open chat
+  fi
   active="$(xdotool getactivewindow 2>/dev/null)"
-  [ "$active" = "$wid" ] || { log "nudge aborted: focus changed after chat key"; return 1; }
+  [ "$active" = "$wid" ] || { log "nudge aborted: focus changed after click"; return 1; }
   xdotool type --clearmodifiers --delay 15 -- "$text"; sleep 0.5
   xdotool key --clearmodifiers Return
   echo "$idx" > "$STATE/next_index"; date +%s > "$STATE/last_nudge"
