@@ -1,0 +1,11 @@
+{
+  "name": "@raft-chaos/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Stdio MCP server exposing the Raft chaos actions over JSON-RPC 2.0",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/"
+  }
+}
