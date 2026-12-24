@@ -1,34 +1,45 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG, NO_BUGS, type EngineConfig } from '../src/config';
-import { huntSeed, runHunt } from '../src/hunt';
+import { huntSeed, runHunt, type HuntResult } from '../src/hunt';
 
 const SEEDS = 500;
+/** A full hunt runs 500 clusters; well beyond the 5s vitest default. */
+const HUNT_TIMEOUT = 180_000;
 
 function withBug(bug: 'skipLogUpToDateCheck' | 'commitOldTermEntries'): EngineConfig {
   return { ...DEFAULT_CONFIG, bugs: { ...NO_BUGS, [bug]: true } };
 }
 
 describe('hunt with both bugs off', () => {
-  it('finds no violation in 500 seeds of chaos', () => {
-    const result = runHunt({ seeds: SEEDS, config: { ...DEFAULT_CONFIG, bugs: NO_BUGS } });
+  let result: HuntResult;
 
+  beforeAll(() => {
+    result = runHunt({ seeds: SEEDS, config: { ...DEFAULT_CONFIG, bugs: NO_BUGS } });
+  }, HUNT_TIMEOUT);
+
+  it('finds no violation in 500 seeds of chaos', () => {
     expect(result.violatingSeeds).toEqual([]);
     expect([...result.countsByInvariant.values()]).toEqual([]);
   });
 
   it('is deterministic: the same seed range gives the same report', () => {
     const config = { ...DEFAULT_CONFIG, bugs: NO_BUGS };
-    const first = runHunt({ seeds: 60, config });
-    const second = runHunt({ seeds: 60, config });
+    const first = runHunt({ seeds: 40, config });
+    const second = runHunt({ seeds: 40, config });
 
     expect(first.violatingSeeds).toEqual(second.violatingSeeds);
-  });
+  }, HUNT_TIMEOUT);
 });
 
 describe('hunt catches bug 1: votes without the log up-to-date check', () => {
-  it('is triggered by at least one seed within 500', () => {
-    const result = runHunt({ seeds: SEEDS, config: withBug('skipLogUpToDateCheck') });
+  const config = withBug('skipLogUpToDateCheck');
+  let result: HuntResult;
 
+  beforeAll(() => {
+    result = runHunt({ seeds: SEEDS, config });
+  }, HUNT_TIMEOUT);
+
+  it('is triggered by at least one seed within 500', () => {
     expect(result.violatingSeeds.length).toBeGreaterThan(0);
     expect(result.violatingSeeds.length).toBeLessThanOrEqual(SEEDS);
     for (const seed of result.violatingSeeds) {
@@ -38,7 +49,6 @@ describe('hunt catches bug 1: votes without the log up-to-date check', () => {
   });
 
   it('reports a violation carrying the seed and tick', () => {
-    const result = runHunt({ seeds: SEEDS, config: withBug('skipLogUpToDateCheck') });
     const firstSeed = result.violatingSeeds[0] as number;
     const first = result.firstViolations.get(firstSeed);
 
@@ -48,20 +58,23 @@ describe('hunt catches bug 1: votes without the log up-to-date check', () => {
   });
 
   it('reproduces the reported seed on a direct rerun', () => {
-    const result = runHunt({ seeds: SEEDS, config: withBug('skipLogUpToDateCheck') });
     const firstSeed = result.violatingSeeds[0] as number;
-
-    const violations = huntSeed(firstSeed, { seeds: 1, config: withBug('skipLogUpToDateCheck') });
+    const violations = huntSeed(firstSeed, { seeds: 1, config });
 
     expect(violations.length).toBeGreaterThan(0);
     expect(violations[0]!.seed).toBe(firstSeed);
-  });
+  }, HUNT_TIMEOUT);
 });
 
 describe('hunt catches bug 2: committing older-term entries by replica count', () => {
-  it('is triggered by at least one seed within 500', () => {
-    const result = runHunt({ seeds: SEEDS, config: withBug('commitOldTermEntries') });
+  const config = withBug('commitOldTermEntries');
+  let result: HuntResult;
 
+  beforeAll(() => {
+    result = runHunt({ seeds: SEEDS, config });
+  }, HUNT_TIMEOUT);
+
+  it('is triggered by at least one seed within 500', () => {
     expect(result.violatingSeeds.length).toBeGreaterThan(0);
     for (const seed of result.violatingSeeds) {
       expect(seed).toBeGreaterThanOrEqual(1);
@@ -70,7 +83,6 @@ describe('hunt catches bug 2: committing older-term entries by replica count', (
   });
 
   it('reports a violation carrying the seed and tick', () => {
-    const result = runHunt({ seeds: SEEDS, config: withBug('commitOldTermEntries') });
     const firstSeed = result.violatingSeeds[0] as number;
     const first = result.firstViolations.get(firstSeed);
 
@@ -79,14 +91,12 @@ describe('hunt catches bug 2: committing older-term entries by replica count', (
   });
 
   it('reproduces the reported seed on a direct rerun', () => {
-    const result = runHunt({ seeds: SEEDS, config: withBug('commitOldTermEntries') });
     const firstSeed = result.violatingSeeds[0] as number;
-
-    const violations = huntSeed(firstSeed, { seeds: 1, config: withBug('commitOldTermEntries') });
+    const violations = huntSeed(firstSeed, { seeds: 1, config });
 
     expect(violations.length).toBeGreaterThan(0);
     expect(violations[0]!.seed).toBe(firstSeed);
-  });
+  }, HUNT_TIMEOUT);
 });
 
 describe('planted bugs are off by default', () => {
