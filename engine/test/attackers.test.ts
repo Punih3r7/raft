@@ -17,6 +17,33 @@ function snapshotOf(cluster: Cluster): ClusterStateSnapshot {
   return getState(cluster);
 }
 
+/**
+ * Hand-built snapshot for rule tests: a leader whose log has reached exactly
+ * one follower. `cluster.node(id)` returns a copy, so a rule test cannot force
+ * this shape by editing a live cluster.
+ */
+function weakLeaderSnapshot(leader: NodeId, caughtUp: NodeId): ClusterStateSnapshot {
+  const ids: NodeId[] = [0, 1, 2, 3, 4];
+  return {
+    tick: 100,
+    seed: 1,
+    leader,
+    nodes: ids.map((id) => ({
+      id,
+      alive: true,
+      role: id === leader ? 'leader' : 'follower',
+      term: 2,
+      commitIndex: 0,
+      logLength: id === leader || id === caughtUp ? 3 : 0,
+      votedFor: id === leader ? id : null,
+    })),
+    dropRate: 0,
+    blockedLinks: 0,
+    inFlight: 0,
+    violations: 0,
+  };
+}
+
 function electedCluster(seed = 1): Cluster {
   const cluster = new Cluster({ seed });
   cluster.tickFor(60);
@@ -146,29 +173,28 @@ describe('random attacker', () => {
 
 describe('scripted attacker: isolate-weak-leader', () => {
   it('partitions a leader that has replicated to exactly one follower', () => {
-    const cluster = electedCluster();
-    const leader = cluster.leader() as NodeId;
-    cluster.submit({ kind: 'set', key: 'a', value: 1 });
-    cluster.tickFor(3);
-
-    // Force the exact shape the rule looks for.
-    const leaderLength = cluster.node(leader).log.length;
-    const others = ([0, 1, 2, 3, 4] as NodeId[]).filter((id) => id !== leader);
-    const caughtUp = others[0] as NodeId;
-    for (const id of others) {
-      const node = cluster.node(id);
-      node.log.length = id === caughtUp ? leaderLength : 0;
-    }
+    const leader = 4 as NodeId;
+    const caughtUp = 0 as NodeId;
 
     const attacker = new ScriptedAttacker();
-    const choice = attacker.choose(snapshotOf(cluster));
+    const choice = attacker.choose(weakLeaderSnapshot(leader, caughtUp));
 
     expect(choice.rule).toBe('isolate-weak-leader');
     expect(choice.decision.type).toBe('partition');
     const groups = (choice.decision as Extract<ChaosAction, { type: 'partition' }>).groups;
-    expect(groups[0]).toContain(leader);
-    expect(groups[0]).toContain(caughtUp);
-    expect(groups[1]).toHaveLength(3);
+    expect(groups[0]).toEqual([leader, caughtUp]);
+    expect(groups[1]).toEqual([1, 2, 3]);
+  });
+
+  it('applies the partition to a live cluster without error', () => {
+    const cluster = electedCluster();
+    const attacker = new ScriptedAttacker();
+    const choice = attacker.choose(weakLeaderSnapshot(4 as NodeId, 0 as NodeId));
+
+    const result = apply(cluster, choice.decision);
+
+    expect(result?.ok).toBe(true);
+    expect(cluster.blockedLinks()).toHaveLength(6);
   });
 
   it('does not fire when the leader has reached a majority', () => {
@@ -176,8 +202,15 @@ describe('scripted attacker: isolate-weak-leader', () => {
     cluster.submit({ kind: 'set', key: 'a', value: 1 });
     cluster.tickFor(30);
 
+    const snapshot = snapshotOf(cluster);
+    const leader = snapshot.leader as NodeId;
+    const caughtUp = snapshot.nodes.filter(
+      (node) => node.id !== leader && node.logLength >= snapshot.nodes[leader]!.logLength,
+    );
+    expect(caughtUp.length).toBeGreaterThan(1);
+
     const attacker = new ScriptedAttacker();
-    const choice = attacker.choose(snapshotOf(cluster));
+    const choice = attacker.choose(snapshot);
 
     expect(choice.rule).not.toBe('isolate-weak-leader');
   });
