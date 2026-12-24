@@ -494,8 +494,8 @@ describe('leader commit index', () => {
     const { node: after } = stepNode(leader, {
       tick: 0,
       messages: [
-        appendReply({ from: 1, success: true, matchIndex: 2 }),
-        appendReply({ from: 2, success: true, matchIndex: 3 }),
+        appendReply({ from: 1, term: 2, success: true, matchIndex: 2 }),
+        appendReply({ from: 2, term: 2, success: true, matchIndex: 3 }),
       ],
       rng: rngFor(),
     });
@@ -542,9 +542,9 @@ describe('end-to-end replication', () => {
     let leader = appendCommand(quietLeader(), { kind: 'noop' });
     leader = appendCommand(leader, { kind: 'noop' });
 
-    // Follower holds a divergent tail from an older term.
+    // Follower holds a divergent tail from a term that lost the election.
     let lagging = createNode(1, followerRng);
-    lagging.log = [entry(1, 1), entry(1, 2), entry(1, 3)];
+    lagging.log = [entry(1, 1), entry(2, 2), entry(2, 3)];
 
     for (let round = 0; round < 5; round += 1) {
       const toFollower = stepNode({ ...leader, nextHeartbeatAt: 0 }, {
