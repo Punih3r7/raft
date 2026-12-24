@@ -32,6 +32,15 @@ last_activity() {  # newest mtime (epoch) of project files or Puku's state db
   echo $(( ${a:-0} > b ? ${a:-0} : b ))
 }
 
+puku_busy() {  # the send button turns into a bright stop button while the agent works
+  local wid="$1" w h px r
+  eval "$(xdotool getwindowgeometry --shell "$wid")"; w=$WIDTH; h=$HEIGHT
+  px=$(import -window "$wid" -crop 1x1+$(( w * 792 / 1000 ))+$(( h * 927 / 1000 )) txt:- 2>/dev/null | grep -o '#[0-9A-Fa-f]\{6\}' | head -1)
+  [ -n "$px" ] || return 1
+  r=$(( 16#${px:1:2} ))
+  [ "$r" -gt 200 ]
+}
+
 puku_window() {  # id of the visible Puku window whose title mentions this project folder
   local id
   for id in $(xdotool search --onlyvisible --name "Puku" 2>/dev/null); do
@@ -108,7 +117,8 @@ log "watchdog start (NUDGE=$NUDGE INTERVAL=$INTERVAL IDLE_AFTER=$IDLE_AFTER)"
 while [ ! -e "$STATE/STOP" ]; do
   now=$(date +%s)
   act=$(last_activity); idle=$(( now - act ))
-  puku="down"; puku_window >/dev/null 2>&1 && puku="up"
+  puku="down"; wid=""; wid="$(puku_window 2>/dev/null)" && puku="up"
+  busy="no"; if [ "$puku" = "up" ] && puku_busy "$wid"; then busy="yes"; idle=0; fi
   tests=$(run_tests)
   qdone=$(cat "$STATE/next_index" 2>/dev/null || echo 0)
   qtotal=$(awk 'BEGIN{RS="\n---\n"} END{print NR}' "$QUEUE" 2>/dev/null || echo 0)
@@ -133,6 +143,7 @@ while [ ! -e "$STATE/STOP" ]; do
 
 - Updated: $(date '+%F %T %z')
 - Puku window: $puku
+- Puku working now: $busy
 - Idle for: ${idle}s (idle threshold ${IDLE_AFTER}s)
 - Engine tests: $tests
 - Prompt queue: $qdone of $qtotal sent
@@ -143,7 +154,7 @@ EOF
     commit_push "$PROJECT" "auto: status" >/dev/null 2>&1 || { cd "$PROJECT" && git add STATUS.md docs/activity.json && git commit -q -m "auto: status" 2>/dev/null && timeout 90 git push -q origin main 2>>"$LOG"; }
     last_heartbeat=$now
   fi
-  log "tick: puku=$puku idle=${idle}s tests=$tests queue=$qdone/$qtotal"
+  log "tick: puku=$puku busy=$busy idle=${idle}s tests=$tests queue=$qdone/$qtotal"
   sleep "$INTERVAL"
 done
 log "watchdog stopped"
