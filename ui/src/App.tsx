@@ -13,7 +13,7 @@ export function App() {
       <header>
         <h1>Raft Chaos Arena</h1>
         <p>
-          Seed {SEED}. Click a node's block to watch its log; kill and revive nodes to force
+          Seed {SEED}. Play to run the tick loop, then kill and revive nodes to force
           elections.
         </p>
       </header>
