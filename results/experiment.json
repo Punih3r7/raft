@@ -1,25 +1,25 @@
 {
   "options": {
-    "seeds": 20,
+    "seeds": 5,
     "startSeed": 1,
-    "actionBudget": 150,
+    "actionBudget": 100,
     "ticksPerAction": 1
   },
-  "generatedAt": "2026-12-24T18:11:00.113Z",
+  "generatedAt": "2026-12-24T18:13:31.833Z",
   "cells": [
     {
       "bug": "none",
       "attacker": "random",
-      "seeds": 20,
-      "actionBudget": 150,
+      "seeds": 5,
+      "actionBudget": 100,
       "runsWithViolation": 0,
-      "runsWithoutViolation": 20,
+      "runsWithoutViolation": 5,
       "meanActionsToViolation": null,
       "outcomes": [
         {
           "seed": 1,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "partition"
@@ -27,7 +27,7 @@
         {
           "seed": 2,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -35,7 +35,7 @@
         {
           "seed": 3,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "partition"
@@ -43,7 +43,7 @@
         {
           "seed": 4,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -51,127 +51,7 @@
         {
           "seed": 5,
           "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 6,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 7,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 8,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 9,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 10,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 11,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 12,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 13,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 14,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 15,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 16,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 17,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 18,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 19,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 20,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -181,16 +61,16 @@
     {
       "bug": "none",
       "attacker": "scripted",
-      "seeds": 20,
-      "actionBudget": 150,
+      "seeds": 5,
+      "actionBudget": 100,
       "runsWithViolation": 0,
-      "runsWithoutViolation": 20,
+      "runsWithoutViolation": 5,
       "meanActionsToViolation": null,
       "outcomes": [
         {
           "seed": 1,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -198,7 +78,7 @@
         {
           "seed": 2,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -206,7 +86,7 @@
         {
           "seed": 3,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -214,7 +94,7 @@
         {
           "seed": 4,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -222,127 +102,7 @@
         {
           "seed": 5,
           "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 6,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 7,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 8,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 9,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 10,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 11,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 12,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 13,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 14,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 15,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 16,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 17,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 18,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 19,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 20,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -352,16 +112,16 @@
     {
       "bug": "skipLogUpToDateCheck",
       "attacker": "random",
-      "seeds": 20,
-      "actionBudget": 150,
+      "seeds": 5,
+      "actionBudget": 100,
       "runsWithViolation": 0,
-      "runsWithoutViolation": 20,
+      "runsWithoutViolation": 5,
       "meanActionsToViolation": null,
       "outcomes": [
         {
           "seed": 1,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "partition"
@@ -369,7 +129,7 @@
         {
           "seed": 2,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -377,7 +137,7 @@
         {
           "seed": 3,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "partition"
@@ -385,7 +145,7 @@
         {
           "seed": 4,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -393,127 +153,7 @@
         {
           "seed": 5,
           "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 6,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 7,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 8,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 9,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 10,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 11,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 12,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 13,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 14,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 15,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 16,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 17,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 18,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 19,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 20,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -523,16 +163,16 @@
     {
       "bug": "skipLogUpToDateCheck",
       "attacker": "scripted",
-      "seeds": 20,
-      "actionBudget": 150,
+      "seeds": 5,
+      "actionBudget": 100,
       "runsWithViolation": 0,
-      "runsWithoutViolation": 20,
+      "runsWithoutViolation": 5,
       "meanActionsToViolation": null,
       "outcomes": [
         {
           "seed": 1,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -540,7 +180,7 @@
         {
           "seed": 2,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -548,7 +188,7 @@
         {
           "seed": 3,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -556,7 +196,7 @@
         {
           "seed": 4,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -564,127 +204,7 @@
         {
           "seed": 5,
           "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 6,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 7,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 8,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 9,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 10,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 11,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 12,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 13,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 14,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 15,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 16,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 17,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 18,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 19,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 20,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -694,16 +214,16 @@
     {
       "bug": "commitOldTermEntries",
       "attacker": "random",
-      "seeds": 20,
-      "actionBudget": 150,
+      "seeds": 5,
+      "actionBudget": 100,
       "runsWithViolation": 0,
-      "runsWithoutViolation": 20,
+      "runsWithoutViolation": 5,
       "meanActionsToViolation": null,
       "outcomes": [
         {
           "seed": 1,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "partition"
@@ -711,7 +231,7 @@
         {
           "seed": 2,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -719,7 +239,7 @@
         {
           "seed": 3,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "partition"
@@ -727,7 +247,7 @@
         {
           "seed": 4,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -735,127 +255,7 @@
         {
           "seed": 5,
           "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 6,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 7,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 8,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 9,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 10,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 11,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 12,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 13,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 14,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 15,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 16,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "set_drop_rate"
-        },
-        {
-          "seed": 17,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 18,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 19,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 20,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -865,16 +265,16 @@
     {
       "bug": "commitOldTermEntries",
       "attacker": "scripted",
-      "seeds": 20,
-      "actionBudget": 150,
+      "seeds": 5,
+      "actionBudget": 100,
       "runsWithViolation": 0,
-      "runsWithoutViolation": 20,
+      "runsWithoutViolation": 5,
       "meanActionsToViolation": null,
       "outcomes": [
         {
           "seed": 1,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -882,7 +282,7 @@
         {
           "seed": 2,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -890,7 +290,7 @@
         {
           "seed": 3,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -898,7 +298,7 @@
         {
           "seed": 4,
           "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
@@ -906,127 +306,7 @@
         {
           "seed": 5,
           "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 6,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 7,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 8,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 9,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 10,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 11,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 12,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 13,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 14,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 15,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 16,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 17,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 18,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 19,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
-          "tick": null,
-          "invariant": null,
-          "firstAction": "kill_node"
-        },
-        {
-          "seed": 20,
-          "actionsToViolation": null,
-          "actionsTaken": 150,
+          "actionsTaken": 100,
           "tick": null,
           "invariant": null,
           "firstAction": "kill_node"
