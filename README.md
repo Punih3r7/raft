@@ -178,7 +178,7 @@ numbers to `results/hunt-comparison.json`, and a Markdown report to
 
 ### Recorded results
 
-Generated 2026-12-24T20:03:09.211Z. Seeds 1–200, action budget 300, 5 ticks
+Generated 2026-12-24T20:46:26.422Z. Seeds 1–200, action budget 300, 5 ticks
 advanced per action.
 
 | Planted bug | Attacker | Seeds | Runs with violation | Runs without | Mean actions to first violation |

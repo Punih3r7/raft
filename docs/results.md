@@ -1,6 +1,6 @@
 # Experiment results
 
-Generated 2026-12-24T20:03:09.211Z.
+Generated 2026-12-24T20:46:26.422Z.
 
 Seeds 1–200, action budget 300, 5 tick(s) advanced per action.
 
@@ -22,12 +22,14 @@ Seeds 1–200, action budget 300, 5 tick(s) advanced per action.
 ## Findings
 
 - `skipLogUpToDateCheck` with the random attacker: triggered in 89 of 200 seeds, after a mean of 148.7 actions.
-- `commitOldTermEntries`: no attacker triggered it. Within this seed range, action budget and tick spacing the attackers did not reach this bug; this is not evidence that the bug is unreachable by them.
+- `skipLogUpToDateCheck` with the scripted attacker: not triggered in any of 200 seeds. This is a statement about this seed range, action budget and tick spacing only, not evidence that this attacker cannot reach the bug.
+- `commitOldTermEntries` with the random attacker: not triggered in any of 200 seeds. This is a statement about this seed range, action budget and tick spacing only, not evidence that this attacker cannot reach the bug.
+- `commitOldTermEntries` with the scripted attacker: not triggered in any of 200 seeds. This is a statement about this seed range, action budget and tick spacing only, not evidence that this attacker cannot reach the bug.
 - The `none` row is the control: with both bugs off, any violation would mean the checker or the engine is wrong rather than the planted bug.
 
 ## Comparison with the seed hunt
 
-Measured separately by `src/hunt.ts` (2026-12-24T20:03:35.333Z), which drives random crashes, leader-targeted crashes, restarts, partitions, heals and writes directly instead of going through an attacker.
+Measured separately by `src/hunt.ts` (2026-12-24T20:47:00.078Z), which drives random crashes, leader-targeted crashes, restarts, partitions, heals and writes directly instead of going through an attacker.
 
 | Planted bug | Hunt seeds | Violating seeds | First violating seed | Invariant |
 |---|---:|---:|---:|---|
