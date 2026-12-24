@@ -51,7 +51,7 @@ run_tests() {
 commit_push() {  # $1 = repo dir, $2 = message
   local dir="$1" msg="$2"
   cd "$dir" || return 1
-  if [ -n "$(git status --porcelain -- . ':!STATUS.md')" ]; then
+  if [ -n "$(git status --porcelain -- . ':!STATUS.md' ':!docs/activity.json')" ]; then
     git add -A && git commit -q -m "$msg" && timeout 90 git push -q origin main 2>>"$LOG" \
       && log "pushed $(basename "$dir"): $msg" || log "PUSH FAILED for $(basename "$dir")"
     return 0
@@ -90,6 +90,19 @@ do_nudge() {
   return 0
 }
 
+publish_feeds() {  # static JSON the GitHub Pages dashboard reads (no API rate limits)
+  (cd "$PROJECT" && git log -10 --format='%H%x09%h%x09%cI%x09%s' | python3 -I -c '
+import sys, json
+rows = [l.rstrip("\n").split("\t", 3) for l in sys.stdin if l.strip()]
+json.dump([{"sha": r[1], "url": "https://github.com/Punih3r7/raft/commit/" + r[0], "date": r[2], "msg": r[3]} for r in rows], open("docs/activity.json", "w"))
+')
+  (cd "$ERRORS" && ls findings 2>/dev/null | grep '\.md$' | python3 -I -c '
+import sys, json
+names = sorted(l.strip() for l in sys.stdin if l.strip())
+json.dump([{"name": n, "url": "https://github.com/Punih3r7/puku-errors/blob/main/findings/" + n} for n in names], open("findings.json", "w"))
+')
+}
+
 last_heartbeat=0
 log "watchdog start (NUDGE=$NUDGE INTERVAL=$INTERVAL IDLE_AFTER=$IDLE_AFTER)"
 while [ ! -e "$STATE/STOP" ]; do
@@ -114,6 +127,7 @@ while [ ! -e "$STATE/STOP" ]; do
   fi
 
   if [ "$changed" = 1 ] || [ $(( now - last_heartbeat )) -ge "$HEARTBEAT" ]; then
+    publish_feeds
     cat > "$PROJECT/STATUS.md" <<EOF
 # Status
 
@@ -126,7 +140,7 @@ while [ ! -e "$STATE/STOP" ]; do
 - Last commits:
 $(cd "$PROJECT" && git log --oneline -5 | sed 's/^/  - /')
 EOF
-    commit_push "$PROJECT" "auto: status" >/dev/null 2>&1 || { cd "$PROJECT" && git add STATUS.md && git commit -q -m "auto: status" 2>/dev/null && timeout 90 git push -q origin main 2>>"$LOG"; }
+    commit_push "$PROJECT" "auto: status" >/dev/null 2>&1 || { cd "$PROJECT" && git add STATUS.md docs/activity.json && git commit -q -m "auto: status" 2>/dev/null && timeout 90 git push -q origin main 2>>"$LOG"; }
     last_heartbeat=$now
   fi
   log "tick: puku=$puku idle=${idle}s tests=$tests queue=$qdone/$qtotal"

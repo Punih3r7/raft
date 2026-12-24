@@ -60,16 +60,16 @@ async function load() {
     const r = await fetch(`https://raw.githubusercontent.com/${OWNER}/raft/main/STATUS.md?t=${Date.now()}`);
     $("status").textContent = r.ok ? await r.text() : "no STATUS.md yet";
   } catch (e) { $("status").textContent = "could not load status"; $("status").className = "err"; }
-  try {
-    const c = await j(`https://api.github.com/repos/${OWNER}/raft/commits?per_page=8`);
-    fill($("commits"), c.map(x => ({ sha: x.sha.slice(0,7), text: x.commit.message.split("\n")[0], href: x.html_url, time: ago(x.commit.author.date) })));
+  try {   // static feeds written by the watchdog: no GitHub API, so no rate limit
+    const c = await j(`./activity.json?t=${Date.now()}`);
+    fill($("commits"), c.slice(0, 8).map(x => ({ sha: x.sha, text: x.msg, href: x.url, time: ago(x.date) })));
   } catch (e) { fill($("commits"), []); }
   try {
-    const f = await j(`https://api.github.com/repos/${OWNER}/puku-errors/contents/findings`);
-    fill($("findings"), f.filter(x => x.name.endsWith(".md")).map(x => ({ sha: x.name.slice(0,3), text: x.name.replace(/\.md$/, "").slice(4).replace(/-/g, " "), href: x.html_url, time: "" })));
+    const f = await j(`https://raw.githubusercontent.com/${OWNER}/puku-errors/main/findings.json?t=${Date.now()}`);
+    fill($("findings"), f.map(x => ({ sha: x.name.slice(0,3), text: x.name.replace(/\.md$/, "").slice(4).replace(/-/g, " "), href: x.url, time: "" })));
   } catch (e) { fill($("findings"), []); }
   $("stamp").textContent = "updated " + new Date().toLocaleTimeString();
 }
 $("refresh").onclick = load;
-load(); setInterval(load, 240000);   // 2 API calls per refresh, well under the anonymous limit
+load(); setInterval(load, 240000);   // static files only
 </script>
