@@ -25,11 +25,11 @@ export const SPEED_OPTIONS = [1, 2, 4, 8, 16] as const;
 
 const ALL_IDS: readonly NodeId[] = [0, 1, 2, 3, 4];
 
-/** Who is attacking. */
+/** Who is attacking the cluster. */
 export type GameMode = 'human' | 'random' | 'scripted';
 
 export interface Score {
-  /** Ticks on which the cluster had exactly one leader and at least three live nodes. */
+  /** Ticks on which the cluster had a leader and at least three live nodes. */
   healthyTicks: number;
   /** Ticks simulated so far. */
   ticks: number;
@@ -39,11 +39,19 @@ export interface Score {
   total: number;
 }
 
-/** Decisions taken per tick, so a run can be replayed from its seed. */
+/**
+ * One entry of a run's decision log. Actions are replayed in exactly the
+ * order they were applied, and a `tick` entry advances the engine, so a run
+ * can be reproduced from its seed plus this log.
+ */
+export type RunEvent =
+  | { kind: 'action'; actor: 'attacker' | 'defender' | 'human'; decision: AttackerDecision }
+  | { kind: 'tick' };
+
 export interface RunRecord {
   seed: number;
   mode: GameMode;
-  steps: Array<{ attacker: AttackerDecision; defender: AttackerDecision }>;
+  events: RunEvent[];
   score: Score;
 }
 
@@ -52,8 +60,8 @@ export function emptyScore(): Score {
 }
 
 /**
- * A cluster counts as healthy on a tick when it has a single leader and at
- * least three live nodes, which is the quorum a 5-node cluster needs.
+ * A cluster counts as healthy on a tick when it has a leader and at least
+ * three live nodes, which is the quorum a 5-node cluster needs.
  */
 export function isHealthyTick(cluster: Cluster): boolean {
   if (cluster.leader() === null) return false;
@@ -117,6 +125,7 @@ export function useCluster(initialSeed: number) {
   const [playing, setPlaying] = useState(false);
   const [ticksPerSecond, setTicksPerSecond] = useState<number>(4);
   const [mode, setModeState] = useState<GameMode>('human');
+  const [defenderOn, setDefenderOn] = useState(true);
   const [seed, setSeed] = useState(initialSeed);
   const [groupA, setGroupA] = useState<readonly NodeId[]>([]);
   const [dropRate, setDropRateState] = useState(0);
@@ -126,11 +135,10 @@ export function useCluster(initialSeed: number) {
   const [replaying, setReplaying] = useState(false);
 
   const attackerRef = useRef<Attacker | null>(null);
-  const defenderOnRef = useRef(true);
   const recordRef = useRef<RunRecord>({
     seed: initialSeed,
     mode: 'human',
-    steps: [],
+    events: [],
     score: emptyScore(),
   });
   const replayRef = useRef<RunRecord | null>(null);
@@ -143,7 +151,7 @@ export function useCluster(initialSeed: number) {
     attackerRef.current = makeAttacker(nextMode, nextSeed);
     replayRef.current = replay;
     replayIndexRef.current = 0;
-    recordRef.current = { seed: nextSeed, mode: nextMode, steps: [], score: emptyScore() };
+    recordRef.current = { seed: nextSeed, mode: nextMode, events: [], score: emptyScore() };
 
     setSeed(nextSeed);
     setModeState(nextMode);
@@ -156,44 +164,56 @@ export function useCluster(initialSeed: number) {
   }, []);
 
   /**
-   * Advances one tick: the attacker acts (or the replayed decision is used),
-   * then the defender, then the engine steps and the score updates.
+   * Advances one tick. In a live run the attacker decides from the current
+   * snapshot, then the defender, then the engine steps. In a replay the next
+   * recorded events are applied instead, up to and including one `tick`.
    */
   const step = useCallback(() => {
     const cluster = clusterRef.current;
     if (!cluster) return;
 
     const replay = replayRef.current;
-    let attackerDecision: AttackerDecision;
-    let defenderDecision: AttackerDecision;
+    let ticked = false;
 
     if (replay) {
-      const entry = replay.steps[replayIndexRef.current];
-      if (!entry) {
-        // The replay has run out of recorded decisions.
-        setPlaying(false);
-        return;
+      while (!ticked) {
+        const event = replay.events[replayIndexRef.current];
+        if (!event) {
+          // The replay has run out of recorded events.
+          setPlaying(false);
+          return;
+        }
+        replayIndexRef.current += 1;
+        if (event.kind === 'tick') ticked = true;
+        else applyDecision(cluster, event.decision);
       }
-      replayIndexRef.current += 1;
-      attackerDecision = entry.attacker;
-      defenderDecision = entry.defender;
     } else {
-      attackerDecision = attackerRef.current?.decide(getState(cluster)) ?? { type: 'wait' };
-      defenderDecision = defenderOnRef.current ? defend(cluster) : { type: 'wait' };
-      recordRef.current.steps.push({
-        attacker: attackerDecision,
-        defender: defenderDecision,
-      });
+      const attackerDecision = attackerRef.current?.decide(getState(cluster)) ?? { type: 'wait' };
+      const defenderDecision = defenderOn ? defend(cluster) : { type: 'wait' };
+      if (!isWait(attackerDecision)) {
+        applyDecision(cluster, attackerDecision);
+        recordRef.current.events.push({
+          kind: 'action',
+          actor: 'attacker',
+          decision: attackerDecision,
+        });
+      }
+      if (!isWait(defenderDecision)) {
+        applyDecision(cluster, defenderDecision);
+        recordRef.current.events.push({
+          kind: 'action',
+          actor: 'defender',
+          decision: defenderDecision,
+        });
+      }
+      recordRef.current.events.push({ kind: 'tick' });
+      cluster.step();
     }
-
-    applyDecision(cluster, attackerDecision);
-    applyDecision(cluster, defenderDecision);
-    cluster.step();
 
     setScore((previous) => scoreOf(cluster, previous));
     setFrame(readFrame(cluster));
     setDropRateState(cluster.dropRate);
-  }, []);
+  }, [defenderOn]);
 
   /** Single entry point for every human action the UI takes. */
   const act = useCallback(
@@ -203,6 +223,9 @@ export function useCluster(initialSeed: number) {
       if (mode !== 'human' || replayRef.current) return null;
 
       const result = applyAction(cluster, action);
+      if (result.ok) {
+        recordRef.current.events.push({ kind: 'action', actor: 'human', decision: action });
+      }
       if (result.ok && result.type === 'partition') setGroupA([...(result.groups[0] ?? [])]);
       if (result.ok && result.type === 'heal') setGroupA([]);
       if (result.ok && result.type === 'set_drop_rate') setDropRateState(result.dropRate);
@@ -231,23 +254,15 @@ export function useCluster(initialSeed: number) {
   const finishRun = useCallback(() => {
     setPlaying(false);
     const record = recordRef.current;
-    setLastRun({ ...record, steps: [...record.steps], score: { ...record.score } });
+    setLastRun({ ...record, events: [...record.events], score: { ...record.score } });
   }, []);
 
   /** Rebuilds the cluster from the last run's seed and replays its decisions. */
   const replayLastRun = useCallback(() => {
     const record = lastRun ?? recordRef.current;
-    if (record.steps.length === 0) return;
-    build(record.seed, record.mode, {
-      ...record,
-      steps: [...record.steps],
-      score: { ...record.score },
-    });
+    if (record.events.length === 0) return;
+    build(record.seed, record.mode, { ...record, events: [...record.events] });
   }, [build, lastRun]);
-
-  const setDefender = useCallback((enabled: boolean) => {
-    defenderOnRef.current = enabled;
-  }, []);
 
   // The tick loop: a real timer drives the engine's virtual clock, so pausing
   // or changing speed only changes how often the engine is stepped.
@@ -273,13 +288,14 @@ export function useCluster(initialSeed: number) {
     act,
     mode,
     setMode,
+    defenderOn,
+    setDefenderOn,
     seed,
     score,
     lastRun,
     finishRun,
     replayLastRun,
     replaying,
-    setDefender,
     groupA,
     dropRate,
     lastResult,

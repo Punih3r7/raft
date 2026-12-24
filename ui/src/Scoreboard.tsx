@@ -18,6 +18,10 @@ const MODES: Array<{ value: GameMode; label: string }> = [
   { value: 'scripted', label: 'Scripted attacker' },
 ];
 
+function countTicks(record: RunRecord): number {
+  return record.events.filter((event) => event.kind === 'tick').length;
+}
+
 export function Scoreboard({
   mode,
   score,
@@ -85,11 +89,15 @@ export function Scoreboard({
         </div>
       </dl>
 
+      <p className="status">
+        Score = ticks with a leader and a 3-node quorum, minus invariant violations.
+      </p>
+
       {lastRun && (
         <p className="status">
-          Last run: seed {lastRun.seed}, mode {lastRun.mode}, {lastRun.steps.length} tick(s),
-          score {lastRun.score.total}. Replay rebuilds the cluster from seed {lastRun.seed} and
-          re-applies the {lastRun.steps.length} recorded decision pair(s).
+          Last run: seed {lastRun.seed}, {lastRun.mode} mode, {countTicks(lastRun)} tick(s), score{' '}
+          {lastRun.score.total}. Replay rebuilds the cluster from seed {lastRun.seed} and
+          re-applies its {lastRun.events.length} recorded event(s).
         </p>
       )}
     </section>
