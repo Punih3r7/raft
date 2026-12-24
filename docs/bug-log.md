@@ -18,6 +18,7 @@ One row per problem. Keep entries factual.
 | 12 | 2026-12-24 | Opus 4.8 Auto | engine-edit | Same | Wrote seven hunt tests with the default 5s vitest timeout; each 500-seed hunt takes 7–14s, so all seven failed on timeout. Moved the hunts into `beforeAll` with a 180s timeout | Long-running tests declare their own timeout | ~6k | no | annoying |
 | 13 | 2026-12-24 | Opus 4.8 Auto | ui-edit | Build `ui/` with Vite + React over `../engine` | Wrote three components importing `../theme` although `theme.ts` sits in `src/` alongside them; `tsc` failed with TS2307 on all three. Fixed the import paths | Sibling modules import as `./theme` | ~13k | no | wrong-output |
 | 14 | 2026-12-24 | Opus 4.8 Auto | ui-edit | Same | Copy in `App.tsx` said "Click a node's block to watch its log", but no such interaction exists; the header text was left unchanged in the shipped build | UI copy describes only what the app does | ~13k | no | wrong-output |
+| 15 | 2026-12-24 | Opus 4.8 Auto | ui-edit | Chaos actions in `engine/src/chaos.ts` used from the UI | Left the "Send command to leader" button disabled whenever there was no leader, so the UI could never exercise the `client_write` failure path that `applyAction` exists to report | Button always enabled; the failure comes back as a result object and is shown in the status line | ~9k | no | wrong-output |
 
 **Stage values:** rules, plan, engine-edit, summarization, mcp, hooks, browser-test, report.
 **Severity:** blocker, wrong-output, annoying, cosmetic.
@@ -35,3 +36,4 @@ One row per problem. Keep entries factual.
 | 6. Invariant checker + tests (prompt 6) | no | 1 | Opus 4.8 Auto | One real engine bug in leader completeness (row 8) plus one bad test premise (row 9). Final run: 151/151 passing, typecheck clean. |
 | 7. Planted bugs + hunt (prompt 7) | no | 2 | Opus 4.8 Auto | Checker false positive found by the hunt itself (row 10), bug 2 unreachable under the first chaos profile (row 11), test timeouts (row 12). Final run: 160/160 passing, typecheck clean. |
 | 8. ui/ Vite + React app (prompt 8) | no | 1 | Opus 4.8 Auto | Wrong import paths (row 13) and inaccurate UI copy (row 14). Build succeeded after the path fix; engine tests still 160/160. |
+| 9. Chaos actions + UI wiring (prompt 9) | no | 1 | Opus 4.8 Auto | Row 15. Final run: engine 196/196 passing, typecheck clean; ui build succeeded. |
