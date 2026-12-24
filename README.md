@@ -40,7 +40,7 @@ npm run test:watch  # watch mode
 ```
 
 `npm test` includes three full 500-seed hunts in `test/hunt.test.ts`, which is
-why the suite takes roughly 30–40 seconds. Everything else runs in about two
+why the suite takes roughly 30–60 seconds. Everything else runs in about two
 seconds.
 
 Every tick ends with the invariant checker, which records
