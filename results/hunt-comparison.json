@@ -1,0 +1,26 @@
+{
+  "generatedAt": "2026-12-24T19:24:17.610Z",
+  "rows": [
+    {
+      "bug": "none",
+      "seeds": 20,
+      "violatingSeeds": 0,
+      "firstViolatingSeed": null,
+      "invariant": null
+    },
+    {
+      "bug": "skipLogUpToDateCheck",
+      "seeds": 20,
+      "violatingSeeds": 4,
+      "firstViolatingSeed": 5,
+      "invariant": "leaderCompleteness"
+    },
+    {
+      "bug": "commitOldTermEntries",
+      "seeds": 20,
+      "violatingSeeds": 0,
+      "firstViolatingSeed": null,
+      "invariant": null
+    }
+  ]
+}

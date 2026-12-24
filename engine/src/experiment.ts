@@ -268,9 +268,8 @@ export function renderMarkdown(result: ExperimentResult, hunt?: HuntComparison):
   lines.push('## Findings');
   lines.push('');
   if (reached.length === 0) {
-    lines.push(
-      'Neither attacker triggered any planted bug in this run. Every cell is zero.',
-    );
+    lines.push('Neither attacker triggered any planted bug in this run. Every cell is zero.');
+    lines.push('');
   } else {
     for (const cell of reached) {
       lines.push(
@@ -287,6 +286,7 @@ export function renderMarkdown(result: ExperimentResult, hunt?: HuntComparison):
         'bug is unreachable by them.',
     );
   }
+  if (unreached.length > 0) lines.push('');
   lines.push(
     '- The `none` row is the control: with both bugs off, any violation would mean the ' +
       'checker or the engine is wrong rather than the planted bug.',
