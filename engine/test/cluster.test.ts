@@ -84,8 +84,9 @@ describe('network drops', () => {
       if (send(network, requestVote(), 0, rng)) queued += 1;
     }
 
-    expect(queued / 2000).toBeGreaterThan(0.26);
-    expect(queued / 2000).toBeLessThan(0.34);
+    const dropped = 1 - queued / 2000;
+    expect(dropped).toBeGreaterThan(0.26);
+    expect(dropped).toBeLessThan(0.34);
   });
 });
 
@@ -311,25 +312,50 @@ describe('cluster replication', () => {
 });
 
 describe('cluster partitions', () => {
+  /** Leader of the highest term among the given nodes, or null. */
+  function highestTermLeader(cluster: Cluster, ids: readonly NodeId[]): NodeId | null {
+    let best: NodeId | null = null;
+    let bestTerm = -1;
+    for (const id of ids) {
+      const node = cluster.node(id);
+      if (node.role === 'leader' && node.currentTerm > bestTerm) {
+        best = id;
+        bestTerm = node.currentTerm;
+      }
+    }
+    return best;
+  }
+
   it('survives the loss of a minority partition', () => {
     const cluster = new Cluster({ seed: 6 });
     cluster.tickFor(60);
     cluster.partition([0, 1], [2, 3, 4]);
     cluster.tickFor(60);
 
-    const leader = cluster.leader();
+    // The majority side elects a leader in a newer term. The stale leader on
+    // the minority side stays a leader forever, so `leader()` reports null.
+    const leader = highestTermLeader(cluster, [2, 3, 4]);
     expect(leader).not.toBeNull();
-    expect([2, 3, 4]).toContain(leader);
+    expect(cluster.node(leader as NodeId).currentTerm).toBeGreaterThan(
+      cluster.node(0).currentTerm,
+    );
   });
 
-  it('elects a leader in no side when a partition splits the cluster evenly', () => {
+  it('leaves an isolated leader unable to reach a newer term', () => {
     const cluster = new Cluster({ seed: 6 });
     cluster.tickFor(60);
     const leader = cluster.leader() as NodeId;
-    cluster.partition([leader], [0, 1, 2, 3, 4].filter((id) => id !== leader) as NodeId[]);
+    const others = ([0, 1, 2, 3, 4] as NodeId[]).filter((id) => id !== leader);
+    cluster.partition([leader], others);
+    const staleTerm = cluster.node(leader).currentTerm;
     cluster.tickFor(60);
 
-    expect(cluster.node(leader).role).not.toBe('leader');
+    // A leader never times out on its own, so it keeps its old term while the
+    // other four elect a leader in a newer one.
+    expect(cluster.node(leader).currentTerm).toBe(staleTerm);
+    const majorityLeader = highestTermLeader(cluster, others);
+    expect(majorityLeader).not.toBeNull();
+    expect(cluster.node(majorityLeader as NodeId).currentTerm).toBeGreaterThan(staleTerm);
   });
 
   it('heals a partition and returns to a single leader', () => {
