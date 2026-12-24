@@ -18,7 +18,6 @@
  * With no argument both bugs stay off, which is the normal case.
  */
 
-import { createInterface } from 'node:readline';
 import { register } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
@@ -40,6 +39,97 @@ const MAX_TICKS_PER_CALL = 100_000;
 
 /** The planted bugs the engine knows about, in `EngineConfig.bugs`. */
 const PLANTED_BUGS = Object.keys(NO_BUGS);
+
+/** Longest header block accepted before the stream is treated as broken. */
+const MAX_HEADER_BYTES = 8192;
+
+/**
+ * Splits a byte stream into JSON-RPC messages, accepting both framings an MCP
+ * client may use:
+ *
+ * - `Content-Length: N\r\n\r\n` followed by exactly N bytes of body. Puku's own
+ *   client writes this with no trailing newline.
+ * - One JSON object per newline-terminated line.
+ *
+ * The framing is decided per message from what the next bytes look like, so a
+ * client may mix the two. Bytes are counted, not characters, because
+ * `Content-Length` is a byte count and a body may contain multi-byte UTF-8.
+ */
+export class FrameReader {
+  constructor() {
+    this.buffer = Buffer.alloc(0);
+  }
+
+  /** Adds a chunk and returns every message that is now complete. */
+  push(chunk) {
+    this.buffer = this.buffer.length === 0 ? chunk : Buffer.concat([this.buffer, chunk]);
+
+    const messages = [];
+    for (;;) {
+      const next = this.startsWithHeader() ? this.readHeaderFrame() : this.readLineFrame();
+      if (next === null) break;
+      messages.push(next);
+    }
+    return messages;
+  }
+
+  /** True when the next bytes look like a `Content-Length` header block. */
+  startsWithHeader() {
+    return this.buffer.subarray(0, 'content-length:'.length).toString('latin1').toLowerCase() ===
+      'content-length:';
+  }
+
+  /** Reads one header-framed message, or null when more bytes are needed. */
+  readHeaderFrame() {
+    const terminator = this.buffer.indexOf('\r\n\r\n');
+    if (terminator === -1) {
+      // A header block that never terminates would stall the stream forever.
+      if (this.buffer.length <= MAX_HEADER_BYTES) return null;
+      const text = this.buffer.toString('utf8');
+      this.buffer = Buffer.alloc(0);
+      return { framing: 'header', error: `header block too long: ${text.slice(0, 60)}` };
+    }
+
+    const headerText = this.buffer.subarray(0, terminator).toString('latin1');
+    const match = /content-length:\s*(\d+)\s*$/im.exec(headerText);
+    const bodyStart = terminator + 4;
+
+    if (!match) {
+      this.buffer = this.buffer.subarray(bodyStart);
+      return { framing: 'header', error: `missing Content-Length header: ${headerText.trim()}` };
+    }
+
+    const length = Number(match[1]);
+    if (this.buffer.length < bodyStart + length) return null;
+
+    const body = this.buffer.subarray(bodyStart, bodyStart + length).toString('utf8');
+    this.buffer = this.buffer.subarray(bodyStart + length);
+    return { framing: 'header', body };
+  }
+
+  /** Reads one newline-terminated message, or null when more bytes are needed. */
+  readLineFrame() {
+    const newline = this.buffer.indexOf(0x0a);
+    if (newline === -1) return null;
+
+    const line = this.buffer.subarray(0, newline).toString('utf8').replace(/\r$/, '');
+    this.buffer = this.buffer.subarray(newline + 1);
+    if (line.trim().length === 0) return { framing: 'line', skip: true };
+    return { framing: 'line', body: line };
+  }
+}
+
+/** Serializes one response in the framing the request arrived in. */
+export function encodeFrame(payload, framing) {
+  const json = JSON.stringify(payload);
+  if (framing === 'header') {
+    return Buffer.concat([
+      Buffer.from(`Content-Length: ${Buffer.byteLength(json, 'utf8')}\r\n\r\n`, 'latin1'),
+      Buffer.from(json, 'utf8'),
+    ]);
+  }
+  return Buffer.from(`${json}\n`, 'utf8');
+}
 
 /**
  * Reads the optional `--bug` argument. Returns the bug name, or null when no
