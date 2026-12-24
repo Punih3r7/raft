@@ -20,7 +20,7 @@
  * expressed in terms of that snapshot.
  */
 
-import type { ChaosAction, ClusterStateSnapshot, NodeSummary } from '../chaos';
+import type { ClusterStateSnapshot, NodeSummary } from '../chaos';
 import type { NodeId } from '../types';
 import type { Attacker, AttackerChoice, AttackerDecision } from './types';
 

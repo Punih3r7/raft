@@ -186,8 +186,9 @@ export function useCluster(initialSeed: number) {
         applyDecision(cluster, event.decision);
       }
     } else {
-      const attackerDecision = attackerRef.current?.decide(getState(cluster)) ?? { type: 'wait' };
-      const defenderDecision = defenderOn ? defend(cluster) : { type: 'wait' };
+      const attackerDecision: AttackerDecision =
+        attackerRef.current?.decide(getState(cluster)) ?? { type: 'wait' };
+      const defenderDecision: AttackerDecision = defenderOn ? defend(cluster) : { type: 'wait' };
       if (!isWait(attackerDecision)) {
         applyDecision(cluster, attackerDecision);
         recordRef.current.events.push({
