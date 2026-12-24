@@ -1,5 +1,5 @@
 /**
- * Raft node state machine — leader election only.
+ * Raft node state machine — leader election and log replication.
  *
  * `stepNode` is a pure function: it takes a node's current state plus the
  * current tick, the incoming messages and the RNG, and returns the next state
@@ -13,6 +13,7 @@ import type {
   AppendEntries,
   AppendEntriesReply,
   LogEntry,
+  Command,
   Message,
   NodeId,
   NodeState,
@@ -58,6 +59,13 @@ function isLogUpToDate(node: NodeState, lastIndex: number, lastTerm: Term): bool
   const myTerm = lastLogTerm(node.log);
   if (lastTerm !== myTerm) return lastTerm > myTerm;
   return lastIndex >= lastLogIndex(node.log);
+}
+
+/** Term of the entry at a 1-based index, or 0 when the index is out of range. */
+function termAt(log: readonly LogEntry[], index: number): Term {
+  if (index <= 0) return 0;
+  const found = log[index - 1];
+  return found ? found.term : 0;
 }
 
 function randomDeadline(rng: RngState, tick: number, config: EngineConfig): number {
@@ -158,15 +166,21 @@ function handleRequestVoteReply(
   node.votesGranted.push(message.from);
 }
 
+/**
+ * AppendEntries for one peer, carrying every entry from that peer's nextIndex
+ * to the end of the leader log. With an empty log this is a heartbeat.
+ */
 function heartbeatTo(node: NodeState, peer: NodeId): AppendEntries {
+  const next = Math.min(node.nextIndex[peer] ?? 1, lastLogIndex(node.log) + 1);
+  const prevLogIndex = next - 1;
   return {
     type: 'appendEntries',
     from: node.id,
     to: peer,
     term: node.currentTerm,
-    prevLogIndex: lastLogIndex(node.log),
-    prevLogTerm: lastLogTerm(node.log),
-    entries: [],
+    prevLogIndex,
+    prevLogTerm: termAt(node.log, prevLogIndex),
+    entries: node.log.slice(prevLogIndex),
     leaderCommit: node.commitIndex,
   };
 }
@@ -202,20 +216,50 @@ function handleAppendEntries(
     node.electionDeadline = randomDeadline(rng, tick, config);
   }
 
-  // Log replication is out of scope here; only the consistency check that
-  // makes heartbeats meaningful for election safety is performed.
+  // Consistency check: the follower must already hold an entry with
+  // prevLogTerm at prevLogIndex.
   const prevMatches =
-    message.prevLogIndex === 0 ||
-    (message.prevLogIndex <= lastLogIndex(node.log) &&
-      (node.log[message.prevLogIndex - 1] as LogEntry).term === message.prevLogTerm);
+    message.prevLogIndex <= lastLogIndex(node.log) &&
+    termAt(node.log, message.prevLogIndex) === message.prevLogTerm;
+
+  if (!prevMatches) {
+    // Point the leader just past the last index that could still match.
+    out.push({
+      type: 'appendEntriesReply',
+      from: node.id,
+      to: message.from,
+      term: node.currentTerm,
+      success: false,
+      matchIndex: Math.min(lastLogIndex(node.log), message.prevLogIndex - 1),
+    } satisfies AppendEntriesReply);
+    return;
+  }
+
+  // Drop the first conflicting entry and everything after it, then append.
+  // A retransmitted identical batch matches throughout and changes nothing.
+  for (const incoming of message.entries) {
+    const existing = node.log[incoming.index - 1];
+    if (existing && existing.term !== incoming.term) {
+      node.log.length = incoming.index - 1;
+      break;
+    }
+  }
+  for (const incoming of message.entries) {
+    if (node.log.length < incoming.index) node.log.push(incoming);
+  }
+
+  const lastNewIndex = message.prevLogIndex + message.entries.length;
+  if (message.leaderCommit > node.commitIndex) {
+    node.commitIndex = Math.min(message.leaderCommit, lastNewIndex);
+  }
 
   out.push({
     type: 'appendEntriesReply',
     from: node.id,
     to: message.from,
     term: node.currentTerm,
-    success: prevMatches,
-    matchIndex: prevMatches ? message.prevLogIndex : lastLogIndex(node.log),
+    success: true,
+    matchIndex: lastNewIndex,
   } satisfies AppendEntriesReply);
 }
 
@@ -226,8 +270,40 @@ function handleAppendEntriesReply(
   tick: number,
   config: EngineConfig,
 ): void {
-  // Replication is out of scope; term adoption is still required.
-  maybeAdoptTerm(node, message.term, rng, tick, config);
+  if (message.term < node.currentTerm) return;
+  if (maybeAdoptTerm(node, message.term, rng, tick, config)) return;
+  if (node.role !== 'leader') return;
+
+  if (message.success) {
+    if (message.matchIndex > node.matchIndex[message.from]) {
+      node.matchIndex[message.from] = message.matchIndex;
+    }
+    node.nextIndex[message.from] = Math.max(node.matchIndex[message.from] + 1, 1);
+    return;
+  }
+
+  // Conflict: jump back to just after the last index the follower trusts.
+  const backoff = Math.min(node.nextIndex[message.from] - 1, message.matchIndex + 1);
+  node.nextIndex[message.from] = Math.max(backoff, 1);
+}
+
+/**
+ * Advances the leader commit index to the highest N such that a majority holds
+ * entries up to N and log[N] belongs to the current term. Older-term entries
+ * are never committed directly (Raft figure 8).
+ */
+function maybeAdvanceCommit(node: NodeState, config: EngineConfig): void {
+  const matches: number[] = [lastLogIndex(node.log)];
+  for (const peer of peers(node.id, config)) matches.push(node.matchIndex[peer]);
+  matches.sort((a, b) => b - a);
+
+  const quorumMatch = matches[quorumOf(config) - 1] ?? 0;
+  for (let index = quorumMatch; index > node.commitIndex; index -= 1) {
+    if (termAt(node.log, index) === node.currentTerm) {
+      node.commitIndex = index;
+      return;
+    }
+  }
 }
 
 function startElection(node: NodeState, rng: RngState, tick: number, config: EngineConfig, out: Message[]): void {
@@ -293,6 +369,8 @@ export function stepNode(previous: NodeState, input: StepInput): StepResult {
     }
   }
 
+  if (node.role === 'leader') maybeAdvanceCommit(node, config);
+
   if (node.role === 'candidate' && node.votesGranted.length >= quorumOf(config)) {
     becomeLeader(node, tick, config, out);
   } else if (node.role === 'leader') {
@@ -305,4 +383,21 @@ export function stepNode(previous: NodeState, input: StepInput): StepResult {
   }
 
   return { node, messages: out };
+}
+
+/**
+ * Appends a client command to the leader log, stamped with the current term
+ * and the next index. Returns a new state; the input is not mutated.
+ */
+export function appendCommand(node: NodeState, command: Command): NodeState {
+  if (node.role !== 'leader') {
+    throw new Error(`cannot append a command: node ${node.id} is a ${node.role}`);
+  }
+  const next: NodeState = structuredClone(node);
+  next.log.push({
+    term: next.currentTerm,
+    index: lastLogIndex(next.log) + 1,
+    command,
+  });
+  return next;
 }

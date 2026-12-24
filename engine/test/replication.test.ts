@@ -122,9 +122,8 @@ describe('leader replication messages', () => {
     leader = appendCommand(leader, { kind: 'noop' });
     leader.nextIndex[1] = 2;
 
-    const { messages } = stepNode(leader, { tick: 0, messages: [], rng: rngFor() , config: undefined });
-    const sent = messages.filter(isAppendEntries).find((message) => message.to === 1);
-    expect(sent).toBeUndefined();
+    const { messages } = stepNode(leader, { tick: 0, messages: [], rng: rngFor() });
+    expect(messages).toEqual([]);
 
     const beating = stepNode({ ...leader, nextHeartbeatAt: 0 }, { tick: 5, messages: [], rng: rngFor() });
     const toPeer1 = beating.messages.filter(isAppendEntries).find((message) => message.to === 1);
