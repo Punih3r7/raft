@@ -1,28 +1,43 @@
 #!/usr/bin/env bash
 # Supervisor for a Puku Editor session working on this project.
-# Every INTERVAL seconds: measure idleness, run tests, commit+push, write STATUS.md,
-# and (only if NUDGE=1) type the next queued prompt into Puku's chat when it has been idle.
+# Every INTERVAL seconds: check connectivity, measure whether Puku is working, run tests,
+# commit locally, push when online (backlog is retried), write STATUS.md, relaunch Puku if it
+# is gone, and (only if NUDGE=1) type the next queued prompt into Puku's chat once it is idle.
 #
-# Usage: NUDGE=0 INTERVAL=30 ops/watchdog.sh      (report-only)
-#        NUDGE=1 ops/watchdog.sh                  (will type into the Puku window)
-# Stop:  touch ops/state/STOP      or      kill $(cat ops/state/watchdog.pid)
+# All progress lives in ops/state/ on disk, so after a power cut or reboot it resumes at the
+# same queue position. An interrupted prompt is sent again.
+#
+# Usage: NUDGE=1 ops/watchdog.sh        (types into the Puku window)
+#        NUDGE=0 ops/watchdog.sh        (report-only)
+# Pause nudging: touch ops/state/PAUSE   Stop: touch ops/state/STOP
 
 set -u
 PROJECT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ERRORS="${ERRORS_DIR:-/home/punisher/testing/Poridhi/Errors}"
 STATE="$PROJECT/ops/state"
 QUEUE="$PROJECT/prompts/queue.md"
-INTERVAL="${INTERVAL:-600}"            # seconds between checks
-IDLE_AFTER="${IDLE_AFTER:-480}"        # seconds without activity before Puku counts as idle
-NUDGE_GAP="${NUDGE_GAP:-600}"          # minimum seconds between two nudges
+INTERVAL="${INTERVAL:-30}"             # seconds between checks
+IDLE_AFTER="${IDLE_AFTER:-60}"         # seconds without file activity before Puku counts as idle
+NUDGE_GAP="${NUDGE_GAP:-90}"           # minimum seconds between two nudges
 NUDGE="${NUDGE:-0}"
 HEARTBEAT="${HEARTBEAT:-1800}"         # force a STATUS.md push at least this often
+CHECK_URL="${CHECK_URL:-https://github.com}"
+PUKU_CMD="${PUKU_CMD:-puku}"
+PUKU_PROC_PATTERN="${PUKU_PROC_PATTERN:-^/opt/puku-editor/puku}"
 PUKU_STATE_DB="$HOME/.config/Puku/puku-chat-progress.sqlite"
 
 mkdir -p "$STATE"
-echo $$ > "$STATE/watchdog.pid"
 LOG="$STATE/watchdog.log"
 log() { echo "$(date '+%F %T') $*" | tee -a "$LOG" >&2; }
+
+# one instance only (autostart and manual starts must not run twice)
+if [ -f "$STATE/watchdog.pid" ] && kill -0 "$(cat "$STATE/watchdog.pid")" 2>/dev/null \
+   && grep -q watchdog "/proc/$(cat "$STATE/watchdog.pid")/cmdline" 2>/dev/null; then
+  echo "watchdog already running (pid $(cat "$STATE/watchdog.pid"))" >&2; exit 0
+fi
+echo $$ > "$STATE/watchdog.pid"
+
+online_check() { timeout 8 curl -sI -m 6 -o /dev/null "$CHECK_URL"; }
 
 last_activity() {  # newest mtime (epoch) of project files or Puku's state db
   local a b
@@ -41,7 +56,7 @@ puku_busy() {  # the send button turns into a bright stop button while the agent
   [ "$r" -gt 200 ]
 }
 
-puku_window() {  # id of the visible Puku window whose title mentions this project folder
+puku_window() {  # id of the visible Puku window for this project folder
   local id
   for id in $(xdotool search --onlyvisible --name "Puku" 2>/dev/null); do
     if xdotool getwindowname "$id" 2>/dev/null | grep -qi "^project - Puku Editor"; then echo "$id"; return 0; fi
@@ -57,12 +72,26 @@ run_tests() {
   fi
 }
 
-commit_push() {  # $1 = repo dir, $2 = message
+try_push() {  # $1 = repo dir; only when online
+  [ "$online" = yes ] || return 1
+  (cd "$1" && timeout 40 git push -q origin main 2>>"$LOG")
+}
+
+push_backlog() {  # push commits that were made while offline
+  local dir="$1" ahead
+  [ "$online" = yes ] || return 0
+  ahead=$(git -C "$dir" rev-list --count '@{u}..HEAD' 2>/dev/null || echo 0)
+  if [ "${ahead:-0}" -gt 0 ]; then
+    try_push "$dir" && log "pushed backlog of $ahead commit(s) for $(basename "$dir")" || log "backlog push failed for $(basename "$dir")"
+  fi
+}
+
+commit_push() {  # $1 = repo dir, $2 = message ; returns 0 if a commit was made
   local dir="$1" msg="$2"
   cd "$dir" || return 1
   if [ -n "$(git status --porcelain -- . ':!STATUS.md' ':!docs/activity.json')" ]; then
-    git add -A && git commit -q -m "$msg" && timeout 90 git push -q origin main 2>>"$LOG" \
-      && log "pushed $(basename "$dir"): $msg" || log "PUSH FAILED for $(basename "$dir")"
+    git add -A && git commit -q -m "$msg" || return 1
+    if try_push "$dir"; then log "pushed $(basename "$dir"): $msg"; else log "committed locally, push deferred ($(basename "$dir"))"; fi
     return 0
   fi
   return 1
@@ -84,7 +113,7 @@ do_nudge() {
   # Puku's agent UI has no reliable hotkey, so click by window-relative position (per-mille of size).
   eval "$(xdotool getwindowgeometry --shell "$wid")"   # sets WIDTH and HEIGHT
   click() { xdotool mousemove --window "$wid" $(( WIDTH * $1 / 1000 )) $(( HEIGHT * $2 / 1000 )) click 1; }
-  if [ "$idx" -eq 1 ]; then
+  if [ "$idx" -eq 1 ] || [ -e "$STATE/needs_new_chat" ]; then
     click 49 85; sleep 2        # "New Chat" button, then the centred composer
     click 613 484; sleep 1
   else
@@ -95,6 +124,7 @@ do_nudge() {
   xdotool type --clearmodifiers --delay 15 -- "$text"; sleep 0.5
   xdotool key --clearmodifiers Return
   echo "$idx" > "$STATE/next_index"; date +%s > "$STATE/last_nudge"
+  rm -f "$STATE/needs_new_chat"
   log "NUDGED prompt #$idx: ${text:0:70}..."
   return 0
 }
@@ -113,12 +143,30 @@ json.dump([{"name": n, "url": "https://github.com/Punih3r7/puku-errors/blob/main
 }
 
 last_heartbeat=0
-log "watchdog start (NUDGE=$NUDGE INTERVAL=$INTERVAL IDLE_AFTER=$IDLE_AFTER)"
+online="yes"
+log "watchdog start (NUDGE=$NUDGE INTERVAL=$INTERVAL IDLE_AFTER=$IDLE_AFTER queue_pos=$(cat "$STATE/next_index" 2>/dev/null || echo 0))"
 while [ ! -e "$STATE/STOP" ]; do
   now=$(date +%s)
+  if online_check; then online="yes"; else online="no"; fi
+
   act=$(last_activity); idle=$(( now - act ))
   puku="down"; wid=""; wid="$(puku_window 2>/dev/null)" && puku="up"
+
+  # Puku gone (crash, reboot): relaunch on this folder; the next nudge opens a fresh chat
+  if [ "$puku" = "down" ] && ! pgrep -f "$PUKU_PROC_PATTERN" >/dev/null 2>&1; then
+    log "Puku is not running: launching it on $PROJECT"
+    [ "$(cat "$STATE/was_busy" 2>/dev/null)" = yes ] && touch "$STATE/resend_prev"
+    touch "$STATE/needs_new_chat"
+    ( setsid nohup "$PUKU_CMD" "$PROJECT" >/dev/null 2>&1 < /dev/null & )
+    sleep 60
+    continue
+  fi
+
   busy="no"; if [ "$puku" = "up" ] && puku_busy "$wid"; then busy="yes"; idle=0; fi
+  # connection lost while Puku was mid-task: that prompt probably failed, send it again later
+  [ "$online" = no ] && [ "$busy" = yes ] && touch "$STATE/resend_prev"
+  echo "$busy" > "$STATE/was_busy"
+
   tests=$(run_tests)
   qdone=$(cat "$STATE/next_index" 2>/dev/null || echo 0)
   qtotal=$(awk 'BEGIN{RS="\n---\n"} END{print NR}' "$QUEUE" 2>/dev/null || echo 0)
@@ -126,10 +174,15 @@ while [ ! -e "$STATE/STOP" ]; do
   changed=0
   commit_push "$PROJECT" "auto: progress snapshot ($tests)" && changed=1
   commit_push "$ERRORS" "auto: findings update" && changed=1
+  push_backlog "$PROJECT"; push_backlog "$ERRORS"
 
-  if [ "$NUDGE" = "1" ] && [ "$puku" = "up" ] && [ "$idle" -ge "$IDLE_AFTER" ]; then
+  if [ "$NUDGE" = "1" ] && [ "$online" = yes ] && [ "$puku" = "up" ] && [ ! -e "$STATE/PAUSE" ] && [ "$idle" -ge "$IDLE_AFTER" ]; then
     gap=$(( now - $(cat "$STATE/last_nudge" 2>/dev/null || echo 0) ))
     if [ "$gap" -ge "$NUDGE_GAP" ] && [ "$qdone" -lt "$qtotal" ]; then
+      if [ -e "$STATE/resend_prev" ]; then
+        [ "$qdone" -ge 1 ] && echo $(( qdone - 1 )) > "$STATE/next_index" && log "re-sending interrupted prompt #$qdone"
+        rm -f "$STATE/resend_prev"
+      fi
       if ! do_nudge; then
         printf -- '- %s nudge failed (idle %ss)\n' "$(date '+%F %T')" "$idle" >> "$ERRORS/watchdog-events.md"
       fi
@@ -142,19 +195,20 @@ while [ ! -e "$STATE/STOP" ]; do
 # Status
 
 - Updated: $(date '+%F %T %z')
+- Online: $online
 - Puku window: $puku
 - Puku working now: $busy
 - Idle for: ${idle}s (idle threshold ${IDLE_AFTER}s)
 - Engine tests: $tests
 - Prompt queue: $qdone of $qtotal sent
-- Nudging: $([ "$NUDGE" = 1 ] && echo on || echo "off (report-only)")
+- Nudging: $([ "$NUDGE" = 1 ] && echo on || echo "off (report-only)")$([ -e "$STATE/PAUSE" ] && echo " (PAUSED)")
 - Last commits:
 $(cd "$PROJECT" && git log --oneline -5 | sed 's/^/  - /')
 EOF
-    commit_push "$PROJECT" "auto: status" >/dev/null 2>&1 || { cd "$PROJECT" && git add STATUS.md docs/activity.json && git commit -q -m "auto: status" 2>/dev/null && timeout 90 git push -q origin main 2>>"$LOG"; }
+    commit_push "$PROJECT" "auto: status" >/dev/null 2>&1 || { cd "$PROJECT" && git add STATUS.md docs/activity.json && git commit -q -m "auto: status" 2>/dev/null && try_push "$PROJECT"; }
     last_heartbeat=$now
   fi
-  log "tick: puku=$puku busy=$busy idle=${idle}s tests=$tests queue=$qdone/$qtotal"
+  log "tick: online=$online puku=$puku busy=$busy idle=${idle}s tests=$tests queue=$qdone/$qtotal"
   sleep "$INTERVAL"
 done
 log "watchdog stopped"

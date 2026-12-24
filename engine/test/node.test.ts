@@ -279,6 +279,7 @@ describe('RequestVote handling', () => {
   it('rejects a vote request from a stale term without changing state', () => {
     const { node, rng } = nodeAt(0);
     const advanced = stepNode(node, { tick: 1, messages: [requestVote({ term: 4 })], rng });
+    const before = structuredClone(advanced.node);
 
     const { node: after, messages } = stepNode(advanced.node, {
       tick: 2,
@@ -287,10 +288,28 @@ describe('RequestVote handling', () => {
     });
 
     expect(after.currentTerm).toBe(4);
-    expect(after.votedFor).toBeNull();
+    // The vote cast in term 4 stands; a stale request must not disturb it.
+    expect(after.votedFor).toBe(before.votedFor);
+    expect(after.electionDeadline).toBe(before.electionDeadline);
     const reply = messages[0] as RequestVoteReply;
     expect(reply.voteGranted).toBe(false);
     expect(reply.term).toBe(4);
+  });
+
+  it('adopts a higher term and resets its timer when the request is denied', () => {
+    const { node, rng } = nodeAt(0);
+    node.log.push({ term: 3, index: 1, command: { kind: 'noop' } });
+
+    const { node: after } = stepNode(node, {
+      tick: 1,
+      messages: [requestVote({ lastLogIndex: 0, lastLogTerm: 0, term: 1 })],
+      rng,
+    });
+
+    expect(after.currentTerm).toBe(1);
+    expect(after.votedFor).toBeNull();
+    expect(after.electionDeadline).toBeGreaterThan(1);
+    expect(after.electionDeadline).toBeLessThanOrEqual(1 + DEFAULT_CONFIG.maxElectionTicks);
   });
 
   it('resets the election timer when it grants a vote', () => {
@@ -301,17 +320,21 @@ describe('RequestVote handling', () => {
     expect(after.electionDeadline).toBeLessThanOrEqual(1 + DEFAULT_CONFIG.maxElectionTicks);
   });
 
-  it('does not reset the election timer when it denies a vote', () => {
+  it('does not reset the election timer when it denies a same-term vote', () => {
     const { node, rng } = nodeAt(0);
     node.log.push({ term: 3, index: 1, command: { kind: 'noop' } });
-    const deadline = node.electionDeadline;
 
-    const { node: after } = stepNode(node, {
-      tick: 1,
-      messages: [requestVote({ lastLogIndex: 0, lastLogTerm: 0 })],
+    // Enter term 1 first, so the second request is denied without a term change.
+    const inTerm = stepNode(node, { tick: 1, messages: [requestVote({ term: 1 })], rng });
+    const deadline = inTerm.node.electionDeadline;
+
+    const { node: after, messages } = stepNode(inTerm.node, {
+      tick: 2,
+      messages: [requestVote({ from: 3, term: 1, lastLogIndex: 0, lastLogTerm: 0 })],
       rng,
     });
 
+    expect((messages[0] as RequestVoteReply).voteGranted).toBe(false);
     expect(after.electionDeadline).toBe(deadline);
   });
 
