@@ -133,7 +133,10 @@ function handleRequestVote(
   maybeAdoptTerm(node, message.term, rng, tick, config);
 
   const canVote = node.votedFor === null || node.votedFor === message.from;
-  const upToDate = isLogUpToDate(node, message.lastLogIndex, message.lastLogTerm);
+  // PLANTED BUG 1: skip the log up-to-date comparison.
+  const upToDate =
+    config.bugs?.skipLogUpToDateCheck === true ||
+    isLogUpToDate(node, message.lastLogIndex, message.lastLogTerm);
   const granted = canVote && upToDate;
 
   if (granted) {
@@ -299,7 +302,8 @@ function maybeAdvanceCommit(node: NodeState, config: EngineConfig): void {
 
   const quorumMatch = matches[quorumOf(config) - 1] ?? 0;
   for (let index = quorumMatch; index > node.commitIndex; index -= 1) {
-    if (termAt(node.log, index) === node.currentTerm) {
+    // PLANTED BUG 2: commit by replica count, ignoring the entry's term.
+    if (config.bugs?.commitOldTermEntries === true || termAt(node.log, index) === node.currentTerm) {
       node.commitIndex = index;
       return;
     }
