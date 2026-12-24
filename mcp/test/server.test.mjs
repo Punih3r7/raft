@@ -8,21 +8,19 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { after, before, describe, it } from 'node:test';
+import { BUG_SCRIPTS } from './bug-scripts.mjs';
 
 const SERVER_PATH = fileURLToPath(new URL('../server.mjs', import.meta.url));
 
 /** One spawned server plus a line-oriented request/response client. */
 class TestClient {
-  constructor(seed) {
-    this.child = spawn(
-      process.execPath,
-      ['--import', './register.mjs', SERVER_PATH],
-      {
-        cwd: fileURLToPath(new URL('..', import.meta.url)),
-        stdio: ['pipe', 'pipe', 'pipe'],
-        env: { ...process.env, RAFT_SEED: String(seed) },
-      },
-    );
+  /** `serverArgs` are passed to the server, e.g. `['--bug=commitOldTermEntries']`. */
+  constructor(seed, serverArgs = []) {
+    this.child = spawn(process.execPath, [SERVER_PATH, ...serverArgs], {
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: { ...process.env, RAFT_SEED: String(seed) },
+    });
 
     this.buffer = '';
     this.stdoutLines = [];
@@ -338,5 +336,111 @@ describe('mcp server determinism', () => {
     };
 
     assert.deepEqual(await scenario(), await scenario());
+  });
+});
+
+describe('planted bug argument', () => {
+  it('parses both accepted forms and defaults to none', async () => {
+    const { parseBugArgument } = await import('../server.mjs');
+
+    assert.equal(parseBugArgument([]), null);
+    assert.equal(parseBugArgument(['--other']), null);
+    assert.equal(parseBugArgument(['--bug=skipLogUpToDateCheck']), 'skipLogUpToDateCheck');
+    assert.equal(parseBugArgument(['--bug', 'commitOldTermEntries']), 'commitOldTermEntries');
+  });
+
+  it('rejects an unknown bug name and a repeated flag', async () => {
+    const { parseBugArgument } = await import('../server.mjs');
+
+    assert.throws(() => parseBugArgument(['--bug=nope']), /unknown planted bug/);
+    assert.throws(() => parseBugArgument(['--bug']), /unknown planted bug/);
+    assert.throws(
+      () => parseBugArgument(['--bug=commitOldTermEntries', '--bug=skipLogUpToDateCheck']),
+      /may be given once/,
+    );
+  });
+
+  it('enables only the requested bug in the engine config', async () => {
+    const { configForBug } = await import('../server.mjs');
+
+    assert.deepEqual(configForBug(null).bugs, {
+      skipLogUpToDateCheck: false,
+      commitOldTermEntries: false,
+    });
+    assert.deepEqual(configForBug('commitOldTermEntries').bugs, {
+      skipLogUpToDateCheck: false,
+      commitOldTermEntries: true,
+    });
+  });
+
+  it('refuses to start on an unknown bug and writes nothing to stdout', async () => {
+    const child = spawn(process.execPath, [SERVER_PATH, '--bug=nope'], {
+      cwd: fileURLToPath(new URL('..', import.meta.url)),
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    // Collect the streams as they arrive: reading them after exit can race the
+    // final flush, which showed up as an empty stderr string.
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (chunk) => (stdout += chunk));
+    child.stderr.on('data', (chunk) => (stderr += chunk));
+    child.stdin.end();
+    const [code] = await once(child, 'exit');
+
+    assert.equal(code, 2);
+    assert.equal(stdout, '', 'no stdout output');
+    assert.match(stderr, /unknown planted bug/);
+  });
+
+  it('logs the planted bug on stderr at startup', async () => {
+    const clean = new TestClient(1);
+    await clean.request('initialize', {});
+    assert.match(clean.stderr, /planted bug none/);
+    await clean.close();
+
+    const buggy = new TestClient(1, ['--bug=skipLogUpToDateCheck']);
+    await buggy.request('initialize', {});
+    assert.match(buggy.stderr, /planted bug skipLogUpToDateCheck/);
+    await buggy.close();
+  });
+
+  /** Replays a recorded script over MCP and returns the final state. */
+  async function replay(seed, serverArgs, script) {
+    const client = new TestClient(seed, serverArgs);
+    await client.request('initialize', {});
+    for (const step of script) {
+      if (step.tick !== undefined) await client.call('tick', { ticks: step.tick });
+      else {
+        const { type, ...args } = step;
+        await client.call(type, args);
+      }
+    }
+    const { payload } = await client.call('get_state');
+    await client.close();
+    return payload.state;
+  }
+
+  for (const bug of Object.keys(BUG_SCRIPTS)) {
+    it(`reaches ${bug} with --bug and stays clean without it`, async () => {
+      const { seed, script } = BUG_SCRIPTS[bug];
+
+      const clean = await replay(seed, [], script);
+      assert.equal(clean.violations, 0, 'no violation with both bugs off');
+
+      const buggy = await replay(seed, [`--bug=${bug}`], script);
+      assert.ok(buggy.violations > 0, 'at least one violation with the bug enabled');
+      assert.equal(buggy.tick, clean.tick, 'same script, same tick count');
+    });
+  }
+
+  it('leaves the other bug off when one is requested', async () => {
+    // The script for bug 1 does not reach bug 2, so enabling bug 2 alone must
+    // leave this same script clean. This pins the two flags as independent.
+    const { seed, script } = BUG_SCRIPTS.skipLogUpToDateCheck;
+    const state = await replay(seed, ['--bug=commitOldTermEntries'], script);
+
+    assert.equal(state.violations, 0);
   });
 });
