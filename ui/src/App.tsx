@@ -1,5 +1,6 @@
 import { Arena } from './Arena';
 import { Controls } from './Controls';
+import { ViolationBanner } from './ViolationBanner';
 import { useCluster } from './useCluster';
 
 const SEED = 1;
@@ -13,10 +14,12 @@ export function App() {
       <header>
         <h1>Raft Chaos Arena</h1>
         <p>
-          Seed {SEED}. Play to run the tick loop, then kill and revive nodes to force
-          elections.
+          Seed {SEED}. Play to run the tick loop, then kill nodes, partition the cluster and
+          send commands to the leader.
         </p>
       </header>
+
+      <ViolationBanner violations={frame.violations} />
 
       <Arena nodes={frame.nodes} alive={frame.alive} messages={frame.messages} tick={frame.tick} />
 
@@ -24,6 +27,8 @@ export function App() {
         frame={frame}
         playing={cluster.playing}
         ticksPerSecond={cluster.ticksPerSecond}
+        groupA={cluster.groupA}
+        dropRate={cluster.dropRate}
         onTogglePlay={() => cluster.setPlaying((value) => !value)}
         onStep={cluster.step}
         onReset={cluster.reset}
@@ -31,21 +36,10 @@ export function App() {
         onSubmit={cluster.submit}
         onCrash={cluster.crash}
         onRestart={cluster.restart}
+        onPartition={cluster.partition}
+        onHeal={cluster.heal}
+        onDropRateChange={cluster.setDropRate}
       />
-
-      {frame.violations.length > 0 && (
-        <section className="violations">
-          <h2>Invariant violations</h2>
-          <ul>
-            {frame.violations.slice(0, 5).map((violation, index) => (
-              <li key={index}>
-                tick {violation.tick} · seed {violation.seed} · {violation.invariant} —{' '}
-                {violation.detail}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </main>
   );
 }
