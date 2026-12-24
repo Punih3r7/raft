@@ -1,0 +1,75 @@
+<title>Raft Chaos Arena: live build</title>
+<meta name="color-scheme" content="light dark">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#15181d; --mute:#5d6673; --line:#dde1e7; --ok:#14804a; --bad:#c0392b; --acc:#2557d6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1216; --card:#181c22; --ink:#e8ebf0; --mute:#97a1ae; --line:#2a3039; --ok:#43c283; --bad:#ff6b5b; --acc:#7da2ff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font-size:1.35rem; margin:0 0 4px; }
+  h2 { font-size:1rem; margin:0 0 10px; }
+  .sub { color:var(--mute); margin:0 0 18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  pre { margin:0; white-space:pre-wrap; word-break:break-word; font:13px/1.45 ui-monospace,monospace; }
+  ul { list-style:none; margin:0; padding:0; }
+  li { padding:7px 0; border-top:1px solid var(--line); display:flex; gap:10px; }
+  li:first-child { border-top:0; }
+  .sha { font:12px ui-monospace,monospace; color:var(--mute); flex:none; }
+  .t { color:var(--mute); font-size:12px; margin-left:auto; flex:none; }
+  a { color:var(--acc); }
+  button { font:inherit; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .err { color:var(--bad); }
+</style>
+<main>
+  <h1>Raft Chaos Arena: live build</h1>
+  <p class="sub">Puku Editor is building this project; a watchdog snapshots progress to GitHub. This page refreshes itself.</p>
+  <div class="row" style="margin-bottom:14px">
+    <button id="refresh">Refresh now</button>
+    <span class="sub" id="stamp" style="margin:0"></span>
+  </div>
+
+  <section class="card"><h2>Status</h2><pre id="status">loading…</pre></section>
+  <section class="card"><h2>Recent commits (raft)</h2><ul id="commits"><li>loading…</li></ul></section>
+  <section class="card"><h2>Puku findings (puku-errors)</h2><ul id="findings"><li>loading…</li></ul></section>
+  <section class="card"><h2>Try it</h2>
+    <p style="margin:0"><a href="./arena/">Open the arena</a> (available once the UI step has run), or read the <a href="https://github.com/Punih3r7/raft">source</a>.</p>
+  </section>
+</main>
+<script>
+const OWNER = "Punih3r7";
+const $ = id => document.getElementById(id);
+const ago = iso => { const s = (Date.now() - new Date(iso)) / 1000;
+  return s < 90 ? Math.round(s) + "s ago" : s < 5400 ? Math.round(s/60) + "m ago" : Math.round(s/3600) + "h ago"; };
+
+function fill(ul, items) {   // items: [{sha, text, href, time}], built with textContent only
+  ul.replaceChildren();
+  if (!items.length) { const li = document.createElement("li"); li.textContent = "nothing yet"; ul.append(li); return; }
+  for (const it of items) {
+    const li = document.createElement("li");
+    const a = document.createElement("a"); a.textContent = it.text; a.href = it.href; a.target = "_blank"; a.rel = "noopener";
+    const s = document.createElement("span"); s.className = "sha"; s.textContent = it.sha;
+    const t = document.createElement("span"); t.className = "t"; t.textContent = it.time;
+    li.append(s, a, t); ul.append(li);
+  }
+}
+async function j(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status); return r.json(); }
+
+async function load() {
+  try {
+    const r = await fetch(`https://raw.githubusercontent.com/${OWNER}/raft/main/STATUS.md?t=${Date.now()}`);
+    $("status").textContent = r.ok ? await r.text() : "no STATUS.md yet";
+  } catch (e) { $("status").textContent = "could not load status"; $("status").className = "err"; }
+  try {
+    const c = await j(`https://api.github.com/repos/${OWNER}/raft/commits?per_page=8`);
+    fill($("commits"), c.map(x => ({ sha: x.sha.slice(0,7), text: x.commit.message.split("\n")[0], href: x.html_url, time: ago(x.commit.author.date) })));
+  } catch (e) { fill($("commits"), []); }
+  try {
+    const f = await j(`https://api.github.com/repos/${OWNER}/puku-errors/contents/findings`);
+    fill($("findings"), f.filter(x => x.name.endsWith(".md")).map(x => ({ sha: x.name.slice(0,3), text: x.name.replace(/\.md$/, "").slice(4).replace(/-/g, " "), href: x.html_url, time: "" })));
+  } catch (e) { fill($("findings"), []); }
+  $("stamp").textContent = "updated " + new Date().toLocaleTimeString();
+}
+$("refresh").onclick = load;
+load(); setInterval(load, 240000);   // 2 API calls per refresh, well under the anonymous limit
+</script>
