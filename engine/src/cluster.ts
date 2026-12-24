@@ -18,6 +18,7 @@ import {
   partition,
   send,
   type InFlight,
+  type Link,
   type NetworkConfig,
   type NetworkState,
 } from './network';
@@ -69,6 +70,16 @@ export class Cluster {
 
   isAlive(id: NodeId): boolean {
     return this.alive[id] as boolean;
+  }
+
+  /** Probability that a newly sent message is dropped. */
+  get dropRate(): number {
+    return this.network.config.dropRate;
+  }
+
+  /** Links currently blocked by a partition, as [smaller, larger] pairs. */
+  blockedLinks(): Link[] {
+    return this.network.blocked.map(([a, b]) => [a, b]);
   }
 
   /** The single current leader, or null when there is none (or a split vote). */
