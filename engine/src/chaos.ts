@@ -37,6 +37,8 @@ export interface NodeSummary {
   term: number;
   commitIndex: number;
   logLength: number;
+  /** Node this one voted for in its current term, if any. */
+  votedFor: NodeId | null;
 }
 
 export interface ClusterStateSnapshot {
@@ -125,6 +127,7 @@ export function getState(cluster: Cluster): ClusterStateSnapshot {
         term: node.currentTerm,
         commitIndex: node.commitIndex,
         logLength: node.log.length,
+        votedFor: node.votedFor,
       };
     }),
     dropRate: cluster.dropRate,
