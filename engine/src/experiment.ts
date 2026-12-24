@@ -258,32 +258,26 @@ export function renderMarkdown(result: ExperimentResult, hunt?: HuntComparison):
       'all — only that it did not within this seed range and action budget.',
   );
 
-  // Plain statement of what the attackers did and did not reach.
-  const reached = result.cells.filter((cell) => cell.bug !== 'none' && cell.runsWithViolation > 0);
-  const unreached = BUGS.filter(
-    (bug) => bug !== 'none' && !reached.some((cell) => cell.bug === bug),
-  );
+  // Plain statement of what each attacker did and did not reach, one line per
+  // bug and attacker, so the report separates the attackers from each other.
+  const planted = result.cells.filter((cell) => cell.bug !== 'none');
 
   lines.push('');
   lines.push('## Findings');
   lines.push('');
-  if (reached.length === 0) {
+  if (planted.every((cell) => cell.runsWithViolation === 0)) {
     lines.push('Neither attacker triggered any planted bug in this run. Every cell is zero.');
     lines.push('');
-  } else {
-    for (const cell of reached) {
-      lines.push(
-        `- \`${cell.bug}\` with the ${cell.attacker} attacker: triggered in ` +
-          `${cell.runsWithViolation} of ${cell.seeds} seeds, after a mean of ` +
-          `${formatMean(cell.meanActionsToViolation)} actions.`,
-      );
-    }
   }
-  for (const bug of unreached) {
+  for (const cell of planted) {
     lines.push(
-      `- \`${bug}\`: no attacker triggered it. Within this seed range, action budget and ` +
-        'tick spacing the attackers did not reach this bug; this is not evidence that the ' +
-        'bug is unreachable by them.',
+      cell.runsWithViolation > 0
+        ? `- \`${cell.bug}\` with the ${cell.attacker} attacker: triggered in ` +
+            `${cell.runsWithViolation} of ${cell.seeds} seeds, after a mean of ` +
+            `${formatMean(cell.meanActionsToViolation)} actions.`
+        : `- \`${cell.bug}\` with the ${cell.attacker} attacker: not triggered in any of ` +
+            `${cell.seeds} seeds. This is a statement about this seed range, action budget ` +
+            'and tick spacing only, not evidence that this attacker cannot reach the bug.',
     );
   }
   lines.push(
