@@ -36,12 +36,12 @@ class RawClient {
   }
 
   /** Polls stdout until it contains `count` complete frames. */
-  async waitForFrames(count, read) {
+  async waitForFrames(count) {
     const deadline = Date.now() + 10_000;
-    while (read(this.stdout).length < count && Date.now() < deadline) {
+    while (readFrames(this.stdout).length < count && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
-    const frames = read(this.stdout);
+    const frames = readFrames(this.stdout);
     assert.ok(frames.length >= count, `expected ${count} frames, got ${frames.length}`);
     return frames;
   }
@@ -65,11 +65,36 @@ function lineFrame(payload) {
   return Buffer.from(`${JSON.stringify(payload)}\n`, 'utf8');
 }
 
-/** Reads every complete header frame in `text`. */
-function readHeaderFrames(text) {
+/**
+ * Reads every complete frame in `text`, in order, whichever framing each one
+ * uses. Written independently of the server's own reader so the tests check
+ * the server rather than restate its logic.
+ */
+function readFrames(text) {
   const frames = [];
   let rest = text;
   for (;;) {
+    if (/^[\w-]+\s*:/.test(rest)) {
+      const terminator = rest.indexOf('\r\n\r\n');
+      if (terminator === -1) break;
+      const match = /^content-length:\s*(\d+)\s*$/im.exec(rest.slice(0, terminator));
+      assert.ok(match, `header frame declares a length: ${rest.slice(0, terminator)}`);
+      const length = Number(match[1]);
+      const start = terminator + 4;
+      if (rest.length < start + length) break;
+      frames.push({ framing: 'header', body: rest.slice(start, start + length) });
+      rest = rest.slice(start + length);
+      continue;
+    }
+
+    const newline = rest.indexOf('\n');
+    if (newline === -1) break;
+    const line = rest.slice(0, newline).replace(/\r$/, '');
+    rest = rest.slice(newline + 1);
+    if (line.trim().length > 0) frames.push({ framing: 'line', body: line });
+  }
+  return frames;
+}
     const terminator = rest.indexOf('\r\n\r\n');
     if (terminator === -1) break;
     const match = /^content-length:\s*(\d+)\s*$/im.exec(rest.slice(0, terminator));
