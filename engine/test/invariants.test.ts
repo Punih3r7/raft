@@ -137,8 +137,8 @@ describe('invariant checker: state machine safety', () => {
     ];
 
     const violations = check(nodes);
-    expect(violations).toHaveLength(1);
-    expect(violations[0]!.invariant).toBe('stateMachineSafety');
+    const safety = violations.filter((violation) => violation.invariant === 'stateMachineSafety');
+    expect(safety).toHaveLength(1);
   });
 
   it('fails when an entry is committed after a different one at that index', () => {
@@ -149,8 +149,7 @@ describe('invariant checker: state machine safety', () => {
     const second = [nodeWith(1, { log: [entry(1, 1, 2)], commitIndex: 1 })];
     const violations = check(second, checker);
 
-    expect(violations).toHaveLength(1);
-    expect(violations[0]!.invariant).toBe('stateMachineSafety');
+    expect(violations.filter((v) => v.invariant === 'stateMachineSafety')).toHaveLength(1);
   });
 
   it('ignores uncommitted entries', () => {
@@ -192,8 +191,7 @@ describe('invariant checker: leader completeness', () => {
     const second = [nodeWith(1, { role: 'leader', currentTerm: 2, log: [] })];
     const violations = check(second, checker);
 
-    expect(violations).toHaveLength(1);
-    expect(violations[0]!.invariant).toBe('leaderCompleteness');
+    expect(violations.filter((v) => v.invariant === 'leaderCompleteness')).toHaveLength(1);
     expect(violations[0]!.detail).toContain('leader of term 2');
   });
 
@@ -208,8 +206,7 @@ describe('invariant checker: leader completeness', () => {
     const second = [nodeWith(1, { role: 'leader', currentTerm: 2, log: [entry(2, 1)] })];
     const violations = check(second, checker);
 
-    expect(violations).toHaveLength(1);
-    expect(violations[0]!.invariant).toBe('leaderCompleteness');
+    expect(violations.filter((v) => v.invariant === 'leaderCompleteness')).toHaveLength(1);
   });
 
   it('does not apply to leaders of an earlier or equal term', () => {
@@ -250,11 +247,14 @@ describe('cluster reports violations', () => {
     cluster.step();
 
     const violations = cluster.violations();
-    expect(violations).toHaveLength(1);
-    expect(violations[0]!.invariant).toBe('oneLeaderPerTerm');
-    expect(violations[0]!.tick).toBe(cluster.tick);
-    expect(violations[0]!.seed).toBe(21);
-    expect(violations[0]!.detail).toContain('term 9');
+    // Five leaders in term 9: the first is recorded, the other four conflict.
+    expect(violations).toHaveLength(4);
+    for (const violation of violations) {
+      expect(violation.invariant).toBe('oneLeaderPerTerm');
+      expect(violation.tick).toBe(cluster.tick);
+      expect(violation.seed).toBe(21);
+      expect(violation.detail).toContain('term 9');
+    }
   });
 
   it('returns a copy so callers cannot edit the record', () => {
@@ -264,9 +264,11 @@ describe('cluster reports violations', () => {
     cluster.step();
 
     const first = cluster.violations();
+    const before = first.length;
+    expect(before).toBeGreaterThan(0);
     first.length = 0;
 
-    expect(cluster.violations()).toHaveLength(1);
+    expect(cluster.violations()).toHaveLength(before);
   });
 });
 

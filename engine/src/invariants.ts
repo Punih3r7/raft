@@ -128,7 +128,7 @@ function checkLeaderCompleteness(
   for (const [index, entry] of checker.committed) {
     for (const [term, leaderId] of checker.leadersByTerm) {
       if (term <= entry.term) continue;
-      const leader = nodes[leaderId];
+      const leader = nodes.find((node) => node.id === leaderId);
       if (!leader) continue;
 
       const held = leader.log[index - 1];
@@ -158,7 +158,7 @@ export function checkInvariants(
   };
 
   checkOneLeaderPerTerm(nodes, checker, report);
-  checkLogMatching(nodes, checker, report);
+  checkLogMatching(nodes, report);
   checkStateMachineSafety(nodes, checker, report);
   checkLeaderCompleteness(nodes, checker, report);
 
