@@ -144,6 +144,7 @@ json.dump([{"name": n, "url": "https://github.com/Punih3r7/puku-errors/blob/main
 
 last_heartbeat=0
 online="yes"
+offline_ticks=0
 log "watchdog start (NUDGE=$NUDGE INTERVAL=$INTERVAL IDLE_AFTER=$IDLE_AFTER queue_pos=$(cat "$STATE/next_index" 2>/dev/null || echo 0))"
 while [ ! -e "$STATE/STOP" ]; do
   now=$(date +%s)
@@ -164,7 +165,9 @@ while [ ! -e "$STATE/STOP" ]; do
 
   busy="no"; if [ "$puku" = "up" ] && puku_busy "$wid"; then busy="yes"; idle=0; fi
   # connection lost while Puku was mid-task: that prompt probably failed, send it again later
-  [ "$online" = no ] && [ "$busy" = yes ] && touch "$STATE/resend_prev"
+  # (needs two offline ticks in a row, so a one-tick network blip does not trigger a re-send)
+  if [ "$online" = no ]; then offline_ticks=$(( offline_ticks + 1 )); else offline_ticks=0; fi
+  [ "$offline_ticks" -ge 2 ] && [ "$busy" = yes ] && touch "$STATE/resend_prev"
   echo "$busy" > "$STATE/was_busy"
 
   tests=$(run_tests)
