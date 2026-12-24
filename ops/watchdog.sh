@@ -47,13 +47,13 @@ last_activity() {  # newest mtime (epoch) of project files or Puku's state db
   echo $(( ${a:-0} > b ? ${a:-0} : b ))
 }
 
-puku_busy() {  # the send button turns into a bright stop button while the agent works
-  local wid="$1" w h px r
+puku_busy() {  # while the agent works the send button becomes a solid white circle (the stop button)
+  local wid="$1" w h
   eval "$(xdotool getwindowgeometry --shell "$wid")"; w=$WIDTH; h=$HEIGHT
-  px=$(import -window "$wid" -crop 1x1+$(( w * 792 / 1000 ))+$(( h * 927 / 1000 )) txt:- 2>/dev/null | grep -o '#[0-9A-Fa-f]\{6\}' | head -1)
-  [ -n "$px" ] || return 1
-  r=$(( 16#${px:1:2} ))
-  [ "$r" -gt 200 ]
+  # scan one pixel row through the upper part of the button, wherever the layout puts it
+  import -depth 8 -window "$wid" -crop "$(( w * 550 / 1000 ))x1+$(( w * 400 / 1000 ))+$(( h * 917 / 1000 ))" txt:- 2>/dev/null \
+    | sed -n 's/.*(\([0-9]*\),\([0-9]*\),\([0-9]*\)).*/\1 \2 \3/p' \
+    | awk '{ if ($1>=240 && $2>=240 && $3>=240) { run++; if (run>=12) f=1 } else run=0 } END { exit !f }'
 }
 
 puku_window() {  # id of the visible Puku window for this project folder
@@ -117,7 +117,7 @@ do_nudge() {
     click 49 85; sleep 2        # "New Chat" button, then the centred composer
     click 613 484; sleep 1
   else
-    click 523 927; sleep 1      # "Send follow-up" box at the bottom of the open chat
+    click 303 927; sleep 1      # left end of the "Send follow-up" placeholder (same spot with or without the browser pane)
   fi
   active="$(xdotool getactivewindow 2>/dev/null)"
   [ "$active" = "$wid" ] || { log "nudge aborted: focus changed after click"; return 1; }
