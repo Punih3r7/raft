@@ -1,5 +1,5 @@
 import type { NodeState } from '../../engine/src/types';
-import { NODE_RADIUS, ROLE_COLORS, ROLE_LABELS, nodePosition, termColor } from '../theme';
+import { NODE_RADIUS, ROLE_COLORS, ROLE_LABELS, nodePosition, termColor } from './theme';
 
 const LOG_BLOCK = 9;
 const LOG_GAP = 2;

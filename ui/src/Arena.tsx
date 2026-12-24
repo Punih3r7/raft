@@ -1,6 +1,6 @@
 import type { InFlight } from '../../engine/src/network';
 import type { NodeId, NodeState } from '../../engine/src/types';
-import { VIEW_HEIGHT, VIEW_WIDTH, nodePosition } from '../theme';
+import { VIEW_HEIGHT, VIEW_WIDTH, nodePosition } from './theme';
 import { MessageDots } from './MessageDots';
 import { NodeView } from './NodeView';
 

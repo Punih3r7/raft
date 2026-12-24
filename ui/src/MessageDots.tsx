@@ -1,5 +1,5 @@
 import type { InFlight } from '../../engine/src/network';
-import { MESSAGE_COLORS, nodePosition } from '../theme';
+import { MESSAGE_COLORS, nodePosition } from './theme';
 
 interface MessageDotsProps {
   messages: readonly InFlight[];
