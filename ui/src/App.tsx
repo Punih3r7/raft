@@ -29,16 +29,12 @@ export function App() {
         ticksPerSecond={cluster.ticksPerSecond}
         groupA={cluster.groupA}
         dropRate={cluster.dropRate}
+        lastResult={cluster.lastResult}
         onTogglePlay={() => cluster.setPlaying((value) => !value)}
         onStep={cluster.step}
         onReset={cluster.reset}
         onSpeedChange={cluster.setTicksPerSecond}
-        onSubmit={cluster.submit}
-        onCrash={cluster.crash}
-        onRestart={cluster.restart}
-        onPartition={cluster.partition}
-        onHeal={cluster.heal}
-        onDropRateChange={cluster.setDropRate}
+        onAction={cluster.act}
       />
     </main>
   );

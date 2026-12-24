@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ChaosAction, ChaosResult } from '../../engine/src/chaos';
 import type { NodeId } from '../../engine/src/types';
 import { SPEED_OPTIONS, type Frame } from './useCluster';
 
@@ -8,16 +9,12 @@ interface ControlsProps {
   ticksPerSecond: number;
   groupA: readonly NodeId[];
   dropRate: number;
+  lastResult: ChaosResult | null;
   onTogglePlay: () => void;
   onStep: () => void;
   onReset: () => void;
   onSpeedChange: (ticksPerSecond: number) => void;
-  onSubmit: (key: string, value: number) => void;
-  onCrash: (id: NodeId) => void;
-  onRestart: (id: NodeId) => void;
-  onPartition: (groupA: readonly NodeId[]) => void;
-  onHeal: () => void;
-  onDropRateChange: (rate: number) => void;
+  onAction: (action: ChaosAction) => void;
 }
 
 const ALL_IDS: readonly NodeId[] = [0, 1, 2, 3, 4];
@@ -28,16 +25,12 @@ export function Controls({
   ticksPerSecond,
   groupA,
   dropRate,
+  lastResult,
   onTogglePlay,
   onStep,
   onReset,
   onSpeedChange,
-  onSubmit,
-  onCrash,
-  onRestart,
-  onPartition,
-  onHeal,
-  onDropRateChange,
+  onAction,
 }: ControlsProps) {
   const [writes, setWrites] = useState(0);
   const [selected, setSelected] = useState<readonly NodeId[]>([0, 1]);
@@ -49,6 +42,8 @@ export function Controls({
         : ([...current, id].sort((a, b) => a - b) as NodeId[]),
     );
   };
+
+  const groupB = ALL_IDS.filter((id) => !groupA.includes(id));
 
   return (
     <div className="controls">
@@ -83,9 +78,8 @@ export function Controls({
           type="button"
           onClick={() => {
             setWrites((count) => count + 1);
-            onSubmit(`k${writes}`, writes);
+            onAction({ type: 'client_write', key: `k${writes}`, value: writes });
           }}
-          disabled={frame.leader === null}
         >
           Send command to leader
         </button>
@@ -100,7 +94,9 @@ export function Controls({
           <button
             key={id}
             type="button"
-            onClick={() => (frame.alive[id] ? onCrash(id) : onRestart(id))}
+            onClick={() =>
+              onAction({ type: frame.alive[id] ? 'kill_node' : 'revive_node', node: id })
+            }
           >
             {frame.alive[id] ? `Kill N${id}` : `Revive N${id}`}
           </button>
@@ -122,12 +118,21 @@ export function Controls({
         ))}
         <button
           type="button"
-          onClick={() => onPartition(selected)}
+          onClick={() =>
+            onAction({
+              type: 'partition',
+              groups: [selected, ALL_IDS.filter((id) => !selected.includes(id))],
+            })
+          }
           disabled={selected.length === 0}
         >
           Partition
         </button>
-        <button type="button" onClick={onHeal} disabled={groupA.length === 0}>
+        <button
+          type="button"
+          onClick={() => onAction({ type: 'heal' })}
+          disabled={groupA.length === 0}
+        >
           Heal
         </button>
       </div>
@@ -141,13 +146,25 @@ export function Controls({
             max={100}
             step={5}
             value={Math.round(dropRate * 100)}
-            onChange={(event) => onDropRateChange(Number(event.target.value) / 100)}
+            onChange={(event) =>
+              onAction({ type: 'set_drop_rate', dropRate: Number(event.target.value) / 100 })
+            }
           />
         </label>
         <span className="status">
           {groupA.length === 0
             ? 'no partition'
-            : `partitioned: [${groupA.join(', ')}] | [${ALL_IDS.filter((id) => !groupA.includes(id)).join(', ')}]`}
+            : `partitioned: [${groupA.join(', ')}] | [${groupB.join(', ')}]`}
+        </span>
+      </div>
+
+      <div className="control-row">
+        <span className={lastResult && !lastResult.ok ? 'status error' : 'status'}>
+          {lastResult === null
+            ? 'no action yet'
+            : lastResult.ok
+              ? `last action: ${lastResult.type} ok`
+              : `last action: ${lastResult.type} failed — ${lastResult.error}`}
         </span>
       </div>
     </div>

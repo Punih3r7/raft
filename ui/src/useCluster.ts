@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { applyAction, type ChaosAction, type ChaosResult } from '../../engine/src/chaos';
 import { Cluster } from '../../engine/src/cluster';
 import type { NodeId } from '../../engine/src/types';
 
@@ -41,6 +42,8 @@ export function useCluster(seed: number) {
   /** Node ids currently assigned to partition group A; empty when healed. */
   const [groupA, setGroupA] = useState<readonly NodeId[]>([]);
   const [dropRate, setDropRateState] = useState(0);
+  /** Result of the last action, shown in the status line. */
+  const [lastResult, setLastResult] = useState<ChaosResult | null>(null);
 
   const refresh = useCallback(() => {
     const cluster = clusterRef.current;
@@ -60,54 +63,23 @@ export function useCluster(seed: number) {
     setPlaying(false);
     setGroupA([]);
     setDropRateState(0);
+    setLastResult(null);
     setFrame(readFrame(clusterRef.current));
   }, [seed]);
 
-  const submit = useCallback((key: string, value: number) => {
+  /** Single entry point for every operator action the UI takes. */
+  const act = useCallback((action: ChaosAction): ChaosResult | null => {
     const cluster = clusterRef.current;
-    if (!cluster) return;
-    try {
-      cluster.submit({ kind: 'set', key, value });
-    } catch {
-      // No leader right now; the UI shows that in the status line.
-    }
+    if (!cluster) return null;
+
+    const result = applyAction(cluster, action);
+    if (result.ok && result.type === 'partition') setGroupA([...(result.groups[0] ?? [])]);
+    if (result.ok && result.type === 'heal') setGroupA([]);
+    if (result.ok && result.type === 'set_drop_rate') setDropRateState(result.dropRate);
+
+    setLastResult(result);
     setFrame(readFrame(cluster));
-  }, []);
-
-  const crash = useCallback((id: NodeId) => {
-    clusterRef.current?.crash(id);
-    setFrame(readFrame(clusterRef.current as Cluster));
-  }, []);
-
-  const restart = useCallback((id: NodeId) => {
-    clusterRef.current?.restart(id);
-    setFrame(readFrame(clusterRef.current as Cluster));
-  }, []);
-
-  /** Cuts traffic between the given group and every other node. */
-  const partition = useCallback((a: readonly NodeId[]) => {
-    const cluster = clusterRef.current;
-    if (!cluster || a.length === 0) return;
-    const b = ALL_IDS.filter((id) => !a.includes(id));
-    cluster.partition(a, b);
-    setGroupA([...a]);
-    setFrame(readFrame(cluster));
-  }, []);
-
-  const heal = useCallback(() => {
-    const cluster = clusterRef.current;
-    if (!cluster) return;
-    cluster.heal();
-    setGroupA([]);
-    setFrame(readFrame(cluster));
-  }, []);
-
-  const setDropRate = useCallback((rate: number) => {
-    const cluster = clusterRef.current;
-    if (!cluster) return;
-    cluster.setDropRate(rate);
-    setDropRateState(rate);
-    setFrame(readFrame(cluster));
+    return result;
   }, []);
 
   // The tick loop: a real timer drives the engine's virtual clock, so pausing
@@ -128,13 +100,10 @@ export function useCluster(seed: number) {
     step,
     reset,
     refresh,
-    submit,
-    crash,
-    restart,
-    partition,
-    heal,
+    act,
     groupA,
     dropRate,
-    setDropRate,
+    lastResult,
+    allIds: ALL_IDS,
   };
 }

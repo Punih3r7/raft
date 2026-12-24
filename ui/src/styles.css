@@ -113,6 +113,10 @@ button:disabled {
   font-size: 13px;
 }
 
+.status.error {
+  color: #ff7b72;
+}
+
 .violation-banner {
   margin-bottom: 16px;
   padding: 12px 14px;
