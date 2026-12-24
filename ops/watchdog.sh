@@ -42,7 +42,7 @@ online_check() { timeout 8 curl -sI -m 6 -o /dev/null "$CHECK_URL"; }
 last_activity() {  # newest mtime (epoch) of project files or Puku's state db
   local a b
   a=$(find "$PROJECT" -path "$PROJECT/.git" -prune -o -path "$STATE" -prune -o -path '*/node_modules' -prune \
-        -o -name STATUS.md -prune -o -type f -printf '%T@\n' 2>/dev/null | sort -n | tail -1 | cut -d. -f1)
+        -o -name STATUS.md -prune -o -name activity.json -prune -o -type f -printf '%T@\n' 2>/dev/null | sort -n | tail -1 | cut -d. -f1)
   b=$(stat -c %Y "$PUKU_STATE_DB" 2>/dev/null || echo 0)
   echo $(( ${a:-0} > b ? ${a:-0} : b ))
 }
@@ -53,7 +53,7 @@ puku_busy() {  # while the agent works the send button becomes a solid white cir
   # scan one pixel row through the upper part of the button, wherever the layout puts it
   import -depth 8 -window "$wid" -crop "$(( w * 550 / 1000 ))x1+$(( w * 400 / 1000 ))+$(( h * 917 / 1000 ))" txt:- 2>/dev/null \
     | sed -n 's/.*(\([0-9]*\),\([0-9]*\),\([0-9]*\)).*/\1 \2 \3/p' \
-    | awk '{ if ($1>=240 && $2>=240 && $3>=240) { run++; if (run>=12) f=1 } else run=0 } END { exit !f }'
+    | awk '{ if ($1>=225 && $2>=225 && $3>=225) { run++; if (run>=12) f=1 } else run=0 } END { exit !f }'
 }
 
 puku_window() {  # id of the visible Puku window for this project folder
