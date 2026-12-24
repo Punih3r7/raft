@@ -456,12 +456,16 @@ describe('heartbeats', () => {
 
   it('sends heartbeats on the heartbeat interval and not before', () => {
     const { node, rng } = leader();
-    const tick = 100;
+    const tick = node.nextHeartbeatAt - 1;
 
     const before = stepNode(node, { tick, messages: [], rng });
     expect(before.messages).toEqual([]);
 
-    const onTime = stepNode(before.node, { tick: tick + DEFAULT_CONFIG.heartbeatTicks, messages: [], rng });
+    const onTime = stepNode(before.node, {
+      tick: node.nextHeartbeatAt,
+      messages: [],
+      rng,
+    });
     const heartbeats = onTime.messages.filter(isAppendEntries);
     expect(heartbeats).toHaveLength(4);
     expect(heartbeats.map((message) => message.to).sort()).toEqual([...OTHERS]);

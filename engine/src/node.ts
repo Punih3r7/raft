@@ -142,8 +142,14 @@ function handleRequestVote(
   } satisfies RequestVoteReply);
 }
 
-function handleRequestVoteReply(node: NodeState, message: RequestVoteReply): void {
-  if (maybeAdoptTerm(node, message.term, { state: 0, seed: 0 }, 0, DEFAULT_CONFIG)) return;
+function handleRequestVoteReply(
+  node: NodeState,
+  message: RequestVoteReply,
+  rng: RngState,
+  tick: number,
+  config: EngineConfig,
+): void {
+  if (maybeAdoptTerm(node, message.term, rng, tick, config)) return;
 
   if (node.role !== 'candidate' || message.term !== node.currentTerm) return;
   if (!message.voteGranted) return;
@@ -213,9 +219,15 @@ function handleAppendEntries(
   } satisfies AppendEntriesReply);
 }
 
-function handleAppendEntriesReply(node: NodeState, message: AppendEntriesReply): void {
+function handleAppendEntriesReply(
+  node: NodeState,
+  message: AppendEntriesReply,
+  rng: RngState,
+  tick: number,
+  config: EngineConfig,
+): void {
   // Replication is out of scope; term adoption is still required.
-  maybeAdoptTerm(node, message.term, { state: 0, seed: 0 }, 0, DEFAULT_CONFIG);
+  maybeAdoptTerm(node, message.term, rng, tick, config);
 }
 
 function startElection(node: NodeState, rng: RngState, tick: number, config: EngineConfig, out: Message[]): void {
