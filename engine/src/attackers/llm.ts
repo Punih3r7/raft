@@ -262,11 +262,10 @@ export class LlmAttacker implements Attacker {
   }
 
   private async askModel(snapshot: ClusterStateSnapshot): Promise<LlmDecisionRecord> {
-    const missing = [
-      this.url ? null : LLM_ENV.url,
-      this.model ? null : LLM_ENV.model,
-      this.apiKey ? null : LLM_ENV.key,
-    ].filter((name): name is string => name !== null);
+    const missing: string[] = [];
+    if (!this.url) missing.push(LLM_ENV.url);
+    if (!this.model) missing.push(LLM_ENV.model);
+    if (!this.apiKey) missing.push(LLM_ENV.key);
 
     if (missing.length > 0) {
       const reason = `missing configuration: ${missing.join(', ')}`;
