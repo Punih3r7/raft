@@ -8,11 +8,28 @@
  *
  * No third-party dependencies: the engine is compiled to plain JavaScript
  * under `vendor/engine` by `npm run build`, and Node built-ins do the rest.
+ *
+ * Start it with `node mcp/server.mjs`. An optional argument enables exactly one
+ * planted bug for the lifetime of the process:
+ *
+ *   node mcp/server.mjs --bug=skipLogUpToDateCheck
+ *   node mcp/server.mjs --bug commitOldTermEntries
+ *
+ * With no argument both bugs stay off, which is the normal case.
  */
 
 import { createInterface } from 'node:readline';
-import { applyAction } from './vendor/engine/chaos.js';
-import { Cluster } from './vendor/engine/cluster.js';
+import { register } from 'node:module';
+import { pathToFileURL } from 'node:url';
+
+// The compiled engine keeps extensionless relative imports, which Node's ESM
+// loader does not resolve. Registering the hook here means the server runs as a
+// bare `node server.mjs`, with no `--import` flag needed.
+register('./loader.mjs', import.meta.url);
+
+const { applyAction } = await import('./vendor/engine/chaos.js');
+const { Cluster } = await import('./vendor/engine/cluster.js');
+const { DEFAULT_CONFIG, NO_BUGS } = await import('./vendor/engine/config.js');
 
 const PROTOCOL_VERSION = '2024-11-05';
 const SERVER_NAME = 'raft-chaos-arena';
@@ -20,6 +37,42 @@ const SERVER_VERSION = '0.1.0';
 
 /** Ticks a single `tick` call may advance, so a bad argument cannot hang us. */
 const MAX_TICKS_PER_CALL = 100_000;
+
+/** The planted bugs the engine knows about, in `EngineConfig.bugs`. */
+const PLANTED_BUGS = Object.keys(NO_BUGS);
+
+/**
+ * Reads the optional `--bug` argument. Returns the bug name, or null when no
+ * argument was given. Throws on an unknown name or on more than one, so a typo
+ * fails loudly instead of silently running a clean cluster.
+ */
+export function parseBugArgument(argv) {
+  const values = [];
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--bug') values.push(argv[i + 1]);
+    else if (arg.startsWith('--bug=')) values.push(arg.slice('--bug='.length));
+  }
+
+  if (values.length === 0) return null;
+  if (values.length > 1) {
+    throw new Error(`--bug may be given once, got ${values.length} values`);
+  }
+
+  const bug = values[0];
+  if (typeof bug !== 'string' || !PLANTED_BUGS.includes(bug)) {
+    throw new Error(
+      `unknown planted bug ${JSON.stringify(bug ?? null)}; expected one of ${PLANTED_BUGS.join(', ')}`,
+    );
+  }
+  return bug;
+}
+
+/** Engine config for a run: the default with at most one planted bug enabled. */
+export function configForBug(bug) {
+  if (bug === null) return { ...DEFAULT_CONFIG, bugs: { ...NO_BUGS } };
+  return { ...DEFAULT_CONFIG, bugs: { ...NO_BUGS, [bug]: true } };
+}
 
 function log(...parts) {
   process.stderr.write(`[raft-chaos-mcp] ${parts.join(' ')}\n`);
@@ -137,7 +190,11 @@ const TOOL_NAMES = new Set(TOOLS.map((tool) => tool.name));
 
 class Server {
   constructor(options = {}) {
-    this.cluster = new Cluster({ seed: options.seed ?? 1 });
+    this.plantedBug = options.bug ?? null;
+    this.cluster = new Cluster({
+      seed: options.seed ?? 1,
+      config: configForBug(this.plantedBug),
+    });
   }
 
   /** Dispatches one JSON-RPC request and returns the response object. */
@@ -250,8 +307,18 @@ function parseLine(line) {
 
 /** Starts reading newline-delimited requests from stdin. */
 function main() {
-  const server = new Server({ seed: Number(process.env.RAFT_SEED ?? 1) });
-  log(`started, seed ${server.cluster.seed}`);
+  let bug;
+  try {
+    bug = parseBugArgument(process.argv.slice(2));
+  } catch (error) {
+    // Startup misconfiguration: report on stderr and refuse to serve.
+    log(String(error instanceof Error ? error.message : error));
+    process.exit(2);
+    return;
+  }
+
+  const server = new Server({ seed: Number(process.env.RAFT_SEED ?? 1), bug });
+  log(`started, seed ${server.cluster.seed}, planted bug ${bug ?? 'none'}`);
 
   const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
 
@@ -299,4 +366,7 @@ function main() {
   });
 }
 
-main();
+// Only run when executed directly, so tests can import the argument parser.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
+}
