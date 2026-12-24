@@ -29,10 +29,17 @@ export interface CheckerState {
   leadersByTerm: Map<number, NodeId>;
   /** Every entry ever seen committed, by log index. */
   committed: Map<number, LogEntry>;
+  /**
+   * Earliest term in which each index was observed committed. Leader
+   * completeness only constrains leaders of terms *after* this one: an entry
+   * created in term 2 can be committed much later, in term 7, and leaders of
+   * terms 3..6 are not required to hold it.
+   */
+  committedInTerm: Map<number, number>;
 }
 
 export function createChecker(): CheckerState {
-  return { leadersByTerm: new Map(), committed: new Map() };
+  return { leadersByTerm: new Map(), committed: new Map(), committedInTerm: new Map() };
 }
 
 function sameEntry(a: LogEntry, b: LogEntry): boolean {
@@ -120,14 +127,32 @@ function checkStateMachineSafety(
   }
 }
 
+/**
+ * Records, for every index a leader has committed, the earliest term in which
+ * that commitment was observed.
+ */
+function recordCommitTerms(nodes: readonly NodeState[], checker: CheckerState): void {
+  for (const node of nodes) {
+    if (node.role !== 'leader') continue;
+    const committedCount = Math.min(node.commitIndex, node.log.length);
+    for (let index = 1; index <= committedCount; index += 1) {
+      const known = checker.committedInTerm.get(index);
+      if (known === undefined || node.currentTerm < known) {
+        checker.committedInTerm.set(index, node.currentTerm);
+      }
+    }
+  }
+}
+
 function checkLeaderCompleteness(
   nodes: readonly NodeState[],
   checker: CheckerState,
   report: (invariant: InvariantName, detail: string) => void,
 ): void {
   for (const [index, entry] of checker.committed) {
+    const commitTerm = checker.committedInTerm.get(index) ?? entry.term;
     for (const [term, leaderId] of checker.leadersByTerm) {
-      if (term <= entry.term) continue;
+      if (term <= commitTerm) continue;
       const leader = nodes.find((node) => node.id === leaderId);
       if (!leader) continue;
 
@@ -135,7 +160,7 @@ function checkLeaderCompleteness(
       if (!held || held.term !== entry.term) {
         report(
           'leaderCompleteness',
-          `entry committed at ${describe(entry)} is missing from the log of node ${leaderId}, leader of term ${term}`,
+          `entry committed at ${describe(entry)} in term ${commitTerm} is missing from the log of node ${leaderId}, leader of term ${term}`,
         );
       }
     }
@@ -160,6 +185,7 @@ export function checkInvariants(
   checkOneLeaderPerTerm(nodes, checker, report);
   checkLogMatching(nodes, report);
   checkStateMachineSafety(nodes, checker, report);
+  recordCommitTerms(nodes, checker);
   checkLeaderCompleteness(nodes, checker, report);
 
   return violations;
