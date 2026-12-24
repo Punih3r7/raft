@@ -20,6 +20,7 @@ import {
   type NetworkConfig,
   type NetworkState,
 } from './network';
+import { checkInvariants, createChecker, type CheckerState, type Violation } from './invariants';
 import { appendCommand, createNode, stepNode } from './node';
 import { createRng, nextInt, type RngState } from './rng';
 import type { Command, Message, NodeId, NodeState } from './types';
@@ -37,6 +38,8 @@ export class Cluster {
   private readonly network: NetworkState;
   private readonly nodes: NodeState[];
   private readonly alive: boolean[];
+  private readonly checker: CheckerState;
+  private readonly foundViolations: Violation[] = [];
   private currentTick = 0;
 
   constructor(options: ClusterOptions) {
@@ -44,6 +47,7 @@ export class Cluster {
     this.config = options.config ?? DEFAULT_CONFIG;
     this.rng = createRng(options.seed);
     this.network = createNetwork(options.network);
+    this.checker = createChecker();
     this.nodes = [];
     this.alive = [];
 
@@ -147,6 +151,16 @@ export class Cluster {
         send(this.network, message, tick, this.rng);
       }
     }
+
+    // Crashed nodes are included: their frozen state is still part of the
+    // cluster's history and must not violate any property.
+    const violations = checkInvariants(this.nodes, this.checker, tick, this.seed);
+    this.foundViolations.push(...violations);
+  }
+
+  /** Every invariant violation observed so far, in tick order. */
+  violations(): Violation[] {
+    return this.foundViolations.map((violation) => ({ ...violation }));
   }
 
   /** Advances the simulation by `ticks` steps. */
