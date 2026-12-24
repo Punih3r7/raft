@@ -47,11 +47,11 @@ const ALL_NODES: readonly NodeId[] = [0, 1, 2, 3, 4];
 
 /** Runs one seeded cluster under random chaos and returns its violations. */
 export function huntSeed(seed: number, options: HuntOptions = { seeds: 1 }): ReturnType<Cluster['violations']> {
-  const ticks = options.ticks ?? 400;
-  const crashRate = options.crashRate ?? 0.02;
-  const crashLeaderRate = options.crashLeaderRate ?? 0.08;
+  const ticks = options.ticks ?? 500;
+  const crashRate = options.crashRate ?? 0.01;
+  const crashLeaderRate = options.crashLeaderRate ?? 0.2;
   const restartRate = options.restartRate ?? 0.03;
-  const partitionRate = options.partitionRate ?? 0.01;
+  const partitionRate = options.partitionRate ?? 0.002;
   const healRate = options.healRate ?? 0.02;
   const writeRate = options.writeRate ?? 0.1;
 
