@@ -1,51 +1,16 @@
-import { Cluster } from './cluster';
-import { DEFAULT_CONFIG, NO_BUGS } from './config';
-import { createRng, nextBool, nextInt } from './rng';
-import type { NodeId } from './types';
+import { DEFAULT_CONFIG, NO_BUGS, type EngineConfig } from './config';
+import { runHunt } from './hunt';
 
-const ALL: readonly NodeId[] = [0, 1, 2, 3, 4];
-const seed = Number(process.argv[2] ?? 17);
-const cluster = new Cluster({ seed, config: { ...DEFAULT_CONFIG, bugs: NO_BUGS } });
-const chaos = createRng(seed * 7919 + 13);
-const log: string[] = [];
+const bugTwo: EngineConfig = { ...DEFAULT_CONFIG, bugs: { ...NO_BUGS, commitOldTermEntries: true } };
 
-for (let tick = 0; tick < 400; tick += 1) {
-  if (nextBool(chaos, 0.02)) {
-    const id = nextInt(chaos, 0, 4) as NodeId;
-    cluster.crash(id);
-    log.push(`t${tick} crash ${id}`);
-  }
-  if (nextBool(chaos, 0.03)) {
-    const id = nextInt(chaos, 0, 4) as NodeId;
-    cluster.restart(id);
-    log.push(`t${tick} restart ${id}`);
-  }
-  if (nextBool(chaos, 0.01)) {
-    const size = nextInt(chaos, 1, 2);
-    cluster.partition(ALL.slice(0, size), ALL.slice(size));
-    log.push(`t${tick} partition ${ALL.slice(0, size)} | ${ALL.slice(size)}`);
-  }
-  if (nextBool(chaos, 0.02)) {
-    cluster.heal();
-    log.push(`t${tick} heal`);
-  }
-  if (nextBool(chaos, 0.1) && cluster.leader() !== null) {
-    cluster.submit({ kind: 'set', key: `k${tick}`, value: tick });
-    log.push(`t${tick} write`);
-  }
-  cluster.step();
-  const v = cluster.violations();
-  if (v.length > 0) {
-    log.push(`t${tick} VIOLATION ${JSON.stringify(v[0])}`);
-    for (const id of ALL) {
-      const n = cluster.node(id);
-      log.push(
-        `  node ${id} alive=${cluster.isAlive(id)} role=${n.role} term=${n.currentTerm} commit=${n.commitIndex} logLen=${n.log.length} lastTerm=${n.log.at(-1)?.term}`,
-      );
-    }
-    log.push(`  leadersByTerm recorded in checker not accessible; cluster tick ${cluster.tick}`);
-    break;
-  }
+const variants = [
+  { name: 'default', opts: {} },
+  { name: 'long', opts: { ticks: 1200 } },
+  { name: 'crashy', opts: { ticks: 800, crashRate: 0.06, restartRate: 0.05, partitionRate: 0.03, healRate: 0.02, writeRate: 0.25 } },
+  { name: 'very-crashy', opts: { ticks: 1500, crashRate: 0.1, restartRate: 0.1, partitionRate: 0.05, healRate: 0.03, writeRate: 0.4 } },
+];
+
+for (const variant of variants) {
+  const result = runHunt({ seeds: 500, config: bugTwo, ...variant.opts });
+  console.log(variant.name, 'violating seeds:', result.violatingSeeds.length, result.violatingSeeds.slice(0, 10).join(','));
 }
-
-console.log(log.slice(-40).join('\n'));
