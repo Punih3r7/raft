@@ -1,26 +1,26 @@
 {
-  "generatedAt": "2026-12-24T19:24:17.610Z",
+  "generatedAt": "2026-12-24T20:03:35.333Z",
   "rows": [
     {
       "bug": "none",
-      "seeds": 20,
+      "seeds": 500,
       "violatingSeeds": 0,
       "firstViolatingSeed": null,
       "invariant": null
     },
     {
       "bug": "skipLogUpToDateCheck",
-      "seeds": 20,
-      "violatingSeeds": 4,
+      "seeds": 500,
+      "violatingSeeds": 146,
       "firstViolatingSeed": 5,
       "invariant": "leaderCompleteness"
     },
     {
       "bug": "commitOldTermEntries",
-      "seeds": 20,
-      "violatingSeeds": 0,
-      "firstViolatingSeed": null,
-      "invariant": null
+      "seeds": 500,
+      "violatingSeeds": 8,
+      "firstViolatingSeed": 69,
+      "invariant": "leaderCompleteness"
     }
   ]
 }
