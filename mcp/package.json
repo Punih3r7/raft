@@ -5,7 +5,11 @@
   "type": "module",
   "description": "Stdio MCP server exposing the Raft chaos actions over JSON-RPC 2.0",
   "scripts": {
-    "start": "node server.mjs",
-    "test": "node --test test/"
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --import ./register.mjs server.mjs",
+    "test": "npm run build && node --import ./register.mjs --test test/"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
   }
 }
