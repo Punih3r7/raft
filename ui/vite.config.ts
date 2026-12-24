@@ -6,7 +6,8 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   build: {
-    outDir: 'dist',
+    // GitHub Pages serves /docs, so the production bundle lives in docs/arena.
+    outDir: '../docs/arena',
     emptyOutDir: true,
   },
 });

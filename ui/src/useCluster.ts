@@ -40,9 +40,9 @@ export interface Score {
 }
 
 /**
- * One entry of a run's decision log. Actions are replayed in exactly the
- * order they were applied, and a `tick` entry advances the engine, so a run
- * can be reproduced from its seed plus this log.
+ * One entry of a run's log. Actions are replayed in exactly the order they
+ * were applied and a `tick` entry advances the engine, so a run can be
+ * reproduced from its seed plus this log.
  */
 export type RunEvent =
   | { kind: 'action'; actor: 'attacker' | 'defender' | 'human'; decision: AttackerDecision }
@@ -173,10 +173,8 @@ export function useCluster(initialSeed: number) {
     if (!cluster) return;
 
     const replay = replayRef.current;
-    let ticked = false;
-
     if (replay) {
-      while (!ticked) {
+      for (;;) {
         const event = replay.events[replayIndexRef.current];
         if (!event) {
           // The replay has run out of recorded events.
@@ -184,8 +182,8 @@ export function useCluster(initialSeed: number) {
           return;
         }
         replayIndexRef.current += 1;
-        if (event.kind === 'tick') ticked = true;
-        else applyDecision(cluster, event.decision);
+        if (event.kind === 'tick') break;
+        applyDecision(cluster, event.decision);
       }
     } else {
       const attackerDecision = attackerRef.current?.decide(getState(cluster)) ?? { type: 'wait' };
@@ -207,12 +205,15 @@ export function useCluster(initialSeed: number) {
         });
       }
       recordRef.current.events.push({ kind: 'tick' });
-      cluster.step();
     }
+
+    cluster.step();
 
     setScore((previous) => scoreOf(cluster, previous));
     setFrame(readFrame(cluster));
     setDropRateState(cluster.dropRate);
+    // An attacker or a replay can heal the cluster; clear the UI's view of it.
+    if (cluster.blockedLinks().length === 0) setGroupA([]);
   }, [defenderOn]);
 
   /** Single entry point for every human action the UI takes. */
@@ -226,7 +227,9 @@ export function useCluster(initialSeed: number) {
       if (result.ok) {
         recordRef.current.events.push({ kind: 'action', actor: 'human', decision: action });
       }
-      if (result.ok && result.type === 'partition') setGroupA([...(result.groups[0] ?? [])]);
+      if (result.ok && result.type === 'partition') {
+        setGroupA([...(result.groups[0] ?? [])]);
+      }
       if (result.ok && result.type === 'heal') setGroupA([]);
       if (result.ok && result.type === 'set_drop_rate') setDropRateState(result.dropRate);
 

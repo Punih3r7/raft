@@ -149,6 +149,42 @@ button:disabled {
   color: #ffa198;
 }
 
+.scoreboard {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.scoreboard h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.score-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 4px 0 8px;
+}
+
+.score-grid div {
+  display: flex;
+  flex-direction: column;
+}
+
+.score-grid dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.score-grid dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
 .group-label {
   color: var(--muted);
   font-size: 13px;

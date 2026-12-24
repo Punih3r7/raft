@@ -10,6 +10,8 @@ interface ControlsProps {
   groupA: readonly NodeId[];
   dropRate: number;
   lastResult: ChaosResult | null;
+  /** Human chaos actions are only accepted in Human mode. */
+  humanControlsEnabled: boolean;
   onTogglePlay: () => void;
   onStep: () => void;
   onReset: () => void;
@@ -26,6 +28,7 @@ export function Controls({
   groupA,
   dropRate,
   lastResult,
+  humanControlsEnabled,
   onTogglePlay,
   onStep,
   onReset,
@@ -73,9 +76,16 @@ export function Controls({
         </label>
       </div>
 
+      {!humanControlsEnabled && (
+        <p className="status">
+          An attacker is driving the cluster in this mode. Switch to Human to act by hand.
+        </p>
+      )}
+
       <div className="control-row">
         <button
           type="button"
+          disabled={!humanControlsEnabled}
           onClick={() => {
             setWrites((count) => count + 1);
             onAction({ type: 'client_write', key: `k${writes}`, value: writes });
@@ -94,6 +104,7 @@ export function Controls({
           <button
             key={id}
             type="button"
+            disabled={!humanControlsEnabled}
             onClick={() =>
               onAction({ type: frame.alive[id] ? 'kill_node' : 'revive_node', node: id })
             }
@@ -118,20 +129,20 @@ export function Controls({
         ))}
         <button
           type="button"
+          disabled={!humanControlsEnabled || selected.length === 0}
           onClick={() =>
             onAction({
               type: 'partition',
               groups: [selected, ALL_IDS.filter((id) => !selected.includes(id))],
             })
           }
-          disabled={selected.length === 0}
         >
           Partition
         </button>
         <button
           type="button"
           onClick={() => onAction({ type: 'heal' })}
-          disabled={groupA.length === 0}
+          disabled={!humanControlsEnabled || groupA.length === 0}
         >
           Heal
         </button>
@@ -145,6 +156,7 @@ export function Controls({
             min={0}
             max={100}
             step={5}
+            disabled={!humanControlsEnabled}
             value={Math.round(dropRate * 100)}
             onChange={(event) =>
               onAction({ type: 'set_drop_rate', dropRate: Number(event.target.value) / 100 })
