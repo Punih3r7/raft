@@ -162,28 +162,42 @@ writes raw per-seed output to `results/experiment.json` and a Markdown table to
 ```bash
 cd engine
 npm run experiment
-EXPERIMENT_SEEDS=20 EXPERIMENT_BUDGET=150 npm run experiment
+EXPERIMENT_SEEDS=200 EXPERIMENT_BUDGET=300 EXPERIMENT_TICKS_PER_ACTION=5 npm run experiment
 ```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `EXPERIMENT_SEEDS` | 20 | Seeds to run, starting at 1 |
+| `EXPERIMENT_BUDGET` | 150 | Attacker actions per run |
+| `EXPERIMENT_TICKS_PER_ACTION` | 1 | Engine ticks advanced after each action |
+| `EXPERIMENT_HUNT_SEEDS` | 500 | Seeds for the hunt comparison table; 0 skips it |
+
+It writes raw per-seed output to `results/experiment.json`, hunt comparison
+numbers to `results/hunt-comparison.json`, and a Markdown report to
+`docs/results.md`.
 
 ### Recorded results
 
-Generated 2026-12-24T18:13:31.833Z. Seeds 1–5, action budget 100, 1 tick
+Generated 2026-12-24T20:03:09.211Z. Seeds 1–200, action budget 300, 5 ticks
 advanced per action.
 
 | Planted bug | Attacker | Seeds | Runs with violation | Runs without | Mean actions to first violation |
 |---|---|---:|---:|---:|---|
-| none | random | 5 | 0 | 5 | — |
-| none | scripted | 5 | 0 | 5 | — |
-| skipLogUpToDateCheck | random | 5 | 0 | 5 | — |
-| skipLogUpToDateCheck | scripted | 5 | 0 | 5 | — |
-| commitOldTermEntries | random | 5 | 0 | 5 | — |
-| commitOldTermEntries | scripted | 5 | 0 | 5 | — |
+| none | random | 200 | 0 | 200 | — |
+| none | scripted | 200 | 0 | 200 | — |
+| skipLogUpToDateCheck | random | 200 | 89 | 111 | 148.7 |
+| skipLogUpToDateCheck | scripted | 200 | 0 | 200 | — |
+| commitOldTermEntries | random | 200 | 0 | 200 | — |
+| commitOldTermEntries | scripted | 200 | 0 | 200 | — |
 
-Every recorded run reached all 100 actions. A cell with zero violations does not
-show that the attacker cannot trigger the bug — only that it did not within this
-seed range and action budget. The seed hunt above shows both bugs are reachable
-at 500 seeds with a leader-targeted crash profile, which the attackers in this
-table do not use.
+The random attacker reaches `skipLogUpToDateCheck` in 89 of 200 seeds. No
+attacker reached `commitOldTermEntries`, and the scripted attacker reached
+neither bug. For comparison, the seed hunt needs 5 seeds to see
+`skipLogUpToDateCheck` and 69 to see `commitOldTermEntries`, and finds 146 and 8
+violating seeds respectively over 500. The hunt is a different driver — it
+applies crashes, restarts, partitions, heals and writes on its own schedule with
+no action budget and no per-action tick spacing — so the two counts are not
+comparable. `docs/results.md` states this alongside the table.
 
 ## Limitations
 
@@ -207,17 +221,20 @@ table do not use.
 
 **Evidence**
 
-- **Small samples.** The recorded experiment is 5 seeds per cell at a budget of
-  100 actions, and a scripted-only sweep at `ticksPerAction` 1, 5 and 20 used 10
-  seeds at budget 40. These runs found no violations. The random attacker was
-  not included in the sweep.
-- **A slower earlier run found the same.** 20 seeds at budget 150 took 12m14s
-  and also produced zero violations in every cell.
+- **Small samples.** The recorded experiment is 200 seeds per cell at a budget
+  of 300 actions with 5 ticks per action. Earlier runs were smaller: 5 seeds at
+  budget 100 with 1 tick per action, 20 seeds at budget 150 (12m14s, all cells
+  zero), and a scripted-only sweep at `ticksPerAction` 1, 5 and 20 over 10 seeds
+  at budget 40. All of those earlier runs found no violations.
+- **The scripted attacker reached neither bug.** At 200 seeds, budget 300 and 5
+  ticks per action it produced zero violations in every cell. That is a property
+  of its six fixed rules, not evidence that the bugs are unreachable by it.
 - **Bug 2 is rare.** Only 8 of 500 seeds trigger `commitOldTermEntries` in the
   hunt, and only with a leader-targeted crash profile. Random crashes,
   partitions and writes alone never triggered it.
-- **The experiment has no dedicated unit tests.** `engine/test/` covers the
-  engine, hunt, attackers and LLM adapter, but not `experiment.ts` itself.
+- **Bug 2 stayed out of reach for both attackers.** The hunt reaches
+  `commitOldTermEntries` in 8 of 500 seeds, and only with a leader-targeted
+  crash profile; no attacker run triggered it.
 
 **Unverified**
 
