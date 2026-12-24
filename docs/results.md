@@ -23,7 +23,6 @@ Seeds 1–200, action budget 300, 5 tick(s) advanced per action.
 
 - `skipLogUpToDateCheck` with the random attacker: triggered in 89 of 200 seeds, after a mean of 148.7 actions.
 - `commitOldTermEntries`: no attacker triggered it. Within this seed range, action budget and tick spacing the attackers did not reach this bug; this is not evidence that the bug is unreachable by them.
-
 - The `none` row is the control: with both bugs off, any violation would mean the checker or the engine is wrong rather than the planted bug.
 
 ## Comparison with the seed hunt

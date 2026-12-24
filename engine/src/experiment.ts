@@ -286,7 +286,6 @@ export function renderMarkdown(result: ExperimentResult, hunt?: HuntComparison):
         'bug is unreachable by them.',
     );
   }
-  if (unreached.length > 0) lines.push('');
   lines.push(
     '- The `none` row is the control: with both bugs off, any violation would mean the ' +
       'checker or the engine is wrong rather than the planted bug.',
