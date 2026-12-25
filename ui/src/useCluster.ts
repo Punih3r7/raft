@@ -280,6 +280,12 @@ export function useCluster(initialSeed: number) {
   const historyRef = useRef<HistoryEntry[]>([]);
   const cursorRef = useRef<number | null>(null);
   const feedIdRef = useRef(0);
+  /**
+   * Human actions are applied between ticks, so the next recorded tick has to
+   * carry their attack marker. Without this the timeline only ever marked
+   * attacker and defender actions.
+   */
+  const pendingHumanActionsRef = useRef(0);
 
   const setCursor = useCallback((next: number | null) => {
     cursorRef.current = next;
@@ -308,6 +314,7 @@ export function useCluster(initialSeed: number) {
     historyRef.current = [];
     cursorRef.current = null;
     feedIdRef.current = 0;
+    pendingHumanActionsRef.current = 0;
 
     setSeed(nextSeed);
     setModeState(nextMode);
@@ -402,10 +409,12 @@ export function useCluster(initialSeed: number) {
 
     const after = readFrame(cluster);
     pushFeed(applied);
+    const attacksThisTick = applied.length + pendingHumanActionsRef.current;
+    pendingHumanActionsRef.current = 0;
     pushHistory({
       tick: after.tick,
       frame: after,
-      markers: markersFor(before, after, applied.length),
+      markers: markersFor(before, after, attacksThisTick),
     });
 
     setScore((previous) => scoreOf(cluster, previous));
@@ -427,6 +436,7 @@ export function useCluster(initialSeed: number) {
       const result = applyAction(cluster, action);
       const outcome = describeOutcome(action, result);
       feedIdRef.current += 1;
+      pendingHumanActionsRef.current += 1;
       pushFeed([
         {
           id: feedIdRef.current,
