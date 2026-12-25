@@ -1,16 +1,30 @@
 import type { NodeId, Role } from '../../engine/src/types';
 
-export const VIEW_WIDTH = 900;
-export const VIEW_HEIGHT = 640;
+/**
+ * Geometry for the ring. The viewBox is deliberately narrow so that on a
+ * phone the whole ring still scales to a readable size: at a 360px viewport
+ * width the scale is about 0.75, which keeps 13px SVG text near 10px on screen.
+ */
+export const VIEW_WIDTH = 480;
+export const VIEW_HEIGHT = 500;
 export const CENTER_X = VIEW_WIDTH / 2;
-export const CENTER_Y = VIEW_HEIGHT / 2;
-export const RING_RADIUS = 215;
-export const NODE_RADIUS = 38;
+export const CENTER_Y = 235;
+export const RING_RADIUS = 150;
+export const NODE_RADIUS = 30;
+/** Term accent ring, drawn just outside the node disc. */
+export const TERM_RING_RADIUS = NODE_RADIUS + 5;
+/** Election-timeout countdown arc, drawn outside the term ring. */
+export const TIMEOUT_ARC_RADIUS = NODE_RADIUS + 11;
+
+/** Log strip cells, sized to fit 12 entries under a node without overlapping. */
+export const LOG_CELL = 6;
+export const LOG_GAP = 2;
+export const LOG_MAX_CELLS = 12;
 
 export const ROLE_COLORS: Record<Role, string> = {
-  follower: '#4a6fa5',
-  candidate: '#d9a441',
-  leader: '#3fa96b',
+  follower: '#2f5d8a',
+  candidate: '#d08a2a',
+  leader: '#2f9e6b',
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -19,27 +33,46 @@ export const ROLE_LABELS: Record<Role, string> = {
   leader: 'leader',
 };
 
-/** Distinct colours for log entry terms, cycled by term number. */
+/**
+ * One accent colour per Raft term. The palette cycles, so a term number is
+ * only unique within eight terms; the number is always printed alongside.
+ */
 const TERM_PALETTE = [
-  '#8e6bbf',
-  '#c2607a',
-  '#3d8f9c',
-  '#b98a3c',
-  '#5b8f4a',
-  '#a0533c',
-  '#4f6fb0',
-  '#9c4f8a',
+  '#4cc9f0',
+  '#f2b84b',
+  '#c77dff',
+  '#3ddc97',
+  '#ff7b9c',
+  '#8ea8ff',
+  '#ff9f5a',
+  '#5eead4',
 ];
 
 export function termColor(term: number): string {
   return TERM_PALETTE[Math.abs(term) % TERM_PALETTE.length] as string;
 }
 
+/** Log cell fills. The three states are the whole point of the strip. */
+export const STATUS_COLORS = {
+  committed: '#3ddc97',
+  replicated: '#f2b84b',
+  uncommitted: '#4a5a6e',
+} as const;
+
+export const STATUS_LABELS = {
+  committed: 'committed',
+  replicated: 'replicated',
+  uncommitted: 'uncommitted',
+} as const;
+
+/** Outline used when a node's entry at an index differs from the leader's. */
+export const DIVERGED_COLOR = '#ff5d5d';
+
 export const MESSAGE_COLORS: Record<string, string> = {
-  requestVote: '#d9a441',
+  requestVote: '#f2b84b',
   requestVoteReply: '#b98a3c',
-  appendEntries: '#3fa96b',
-  appendEntriesReply: '#4a6fa5',
+  appendEntries: '#3ddc97',
+  appendEntriesReply: '#4cc9f0',
 };
 
 export interface Point {
@@ -54,4 +87,19 @@ export function nodePosition(id: NodeId): Point {
     x: CENTER_X + RING_RADIUS * Math.cos(angle),
     y: CENTER_Y + RING_RADIUS * Math.sin(angle),
   };
+}
+
+/** Clockwise arc from the top of a circle, covering `fraction` of the turn. */
+export function arcPath(cx: number, cy: number, r: number, fraction: number): string {
+  const clamped = Math.min(Math.max(fraction, 0), 1);
+  if (clamped <= 0) return '';
+  if (clamped >= 1) {
+    return `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx} ${cy + r} A ${r} ${r} 0 1 1 ${cx} ${cy - r}`;
+  }
+
+  const angle = -Math.PI / 2 + clamped * 2 * Math.PI;
+  const x = cx + r * Math.cos(angle);
+  const y = cy + r * Math.sin(angle);
+  const largeArc = clamped > 0.5 ? 1 : 0;
+  return `M ${cx} ${cy - r} A ${r} ${r} 0 ${largeArc} 1 ${x} ${y}`;
 }
