@@ -34,7 +34,7 @@ export function Scoreboard({
   onReplay,
 }: ScoreboardProps) {
   return (
-    <section className="scoreboard">
+    <section className="panel scoreboard">
       <h2>Scoreboard</h2>
 
       <div className="control-row">

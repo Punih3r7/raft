@@ -1,10 +1,26 @@
+/*
+ * Chaos console.
+ *
+ * Dark control-room look: one accent colour per Raft term on the node rings,
+ * three log-cell states, and a strip of timeline markers. Layout is a two
+ * column grid on wide screens and a single column below 900px, so the feed
+ * drops below the arena on a phone.
+ */
+
 :root {
   color-scheme: dark;
-  --bg: #0d1117;
-  --panel: #161b22;
-  --line: #30363d;
+  --bg: #070b10;
+  --panel: #0e141c;
+  --panel-2: #121a24;
+  --line: #1f2a36;
+  --line-strong: #2b3a4b;
   --text: #e6edf3;
-  --muted: #9aa4b2;
+  --muted: #8b9bab;
+  --accent: #4cc9f0;
+  --ok: #3ddc97;
+  --warn: #f2b84b;
+  --danger: #ff5d5d;
+  --radius: 10px;
 }
 
 * {
@@ -13,34 +29,95 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #101b27 0%, transparent 60%),
+    var(--bg);
   color: var(--text);
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
 }
 
 .app {
-  max-width: 940px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding: 16px 12px 40px;
 }
 
-header h1 {
-  margin: 0 0 4px;
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+/* Console header */
+
+.console-header {
+  padding: 4px 2px 12px;
+}
+
+.console-kicker {
+  margin: 0 0 2px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+}
+
+.console-header h1 {
   font-size: 22px;
 }
 
-header p {
-  margin: 0 0 16px;
+.console-sub {
+  margin: 4px 0 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
+  max-width: 62ch;
+}
+
+/* Grid: arena + timeline + controls on the left, feed on the right. */
+
+.console-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 900px) {
+  .console-grid {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+}
+
+/* Arena */
+
+.arena-panel {
+  padding: 8px 8px 10px;
 }
 
 .arena {
+  display: block;
   width: 100%;
   height: auto;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  background: var(--panel-2);
+  border-radius: 8px;
 }
 
 .node-id {
@@ -51,21 +128,303 @@ header p {
 
 .node-role {
   fill: #ffffff;
-  font-size: 11px;
-}
-
-.node-meta {
-  fill: #f0f6fc;
   font-size: 9.5px;
 }
 
-.controls {
-  margin-top: 16px;
-  padding: 12px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+.node-meta {
+  fill: #cbd5e1;
+  font-size: 8.5px;
 }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.swatch.ring {
+  background: transparent;
+  border: 1.5px solid var(--danger);
+}
+
+.swatch.arc {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: transparent;
+  border: 2px solid var(--text);
+}
+
+/* Timeline */
+
+.timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.timeline-head h2 {
+  margin: 0;
+}
+
+.timeline-strip {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0 0 6px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.timeline-strip li {
+  flex: 0 0 auto;
+}
+
+.tick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 26px;
+  min-height: 40px;
+  padding: 3px 0;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.tick.on {
+  border-color: var(--accent);
+  color: var(--text);
+  background: #13202c;
+}
+
+.tick-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.tick-marks {
+  display: flex;
+  gap: 1px;
+  min-height: 10px;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  color: #070b10;
+}
+
+.mark.election {
+  background: var(--warn);
+}
+
+.mark.leader {
+  background: var(--ok);
+}
+
+.mark.attack {
+  background: var(--accent);
+}
+
+.mark.violation {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.marker-list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 140px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.marker-list button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 4px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 12px;
+  text-align: left;
+}
+
+.marker-list button:hover {
+  background: var(--panel-2);
+}
+
+.marker-tick {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Attack feed */
+
+.feed-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 320px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.feed-item {
+  display: grid;
+  grid-template-columns: 34px 62px 1fr;
+  gap: 2px 6px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.feed-item.future {
+  opacity: 0.45;
+}
+
+.feed-tick {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.feed-actor {
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.feed-actor.attacker {
+  color: var(--warn);
+}
+
+.feed-actor.defender {
+  color: var(--ok);
+}
+
+.feed-tool {
+  grid-column: 1 / -1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.feed-effect {
+  grid-column: 1 / -1;
+}
+
+.feed-effect.error {
+  color: var(--danger);
+}
+
+/* Incident card */
+
+.incident {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--danger);
+  border-left-width: 5px;
+  border-radius: var(--radius);
+  background: #1c0f12;
+}
+
+.incident-kicker {
+  margin: 0 0 2px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--danger);
+}
+
+.incident h2 {
+  font-size: 16px;
+  text-transform: none;
+  color: #ffd7d7;
+  margin-bottom: 8px;
+}
+
+.incident-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0 0 8px;
+}
+
+.incident-facts div {
+  display: flex;
+  flex-direction: column;
+}
+
+.incident-facts dt {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.incident-facts dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.incident-detail {
+  margin: 0;
+  font-size: 12px;
+  color: #f0c9c9;
+  overflow-wrap: anywhere;
+}
+
+.incident-more {
+  margin: 8px 0 0;
+  padding-left: 16px;
+  font-size: 11px;
+  color: #e0b4b4;
+  overflow-wrap: anywhere;
+}
+
+.incident-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Controls and scoreboard */
 
 .control-row {
   display: flex;
@@ -81,26 +440,44 @@ header p {
 
 button,
 select {
-  background: #21262d;
+  background: #16202b;
   color: var(--text);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: 6px;
-  padding: 6px 12px;
+  padding: 7px 11px;
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 
-button:hover:not(:disabled) {
-  border-color: #58a6ff;
+button:hover:not(:disabled),
+select:hover {
+  border-color: var(--accent);
+}
+
+button.primary {
+  background: #0f2a38;
+  border-color: var(--accent);
+  color: #ffffff;
 }
 
 button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: default;
 }
 
-.speed {
+button.toggle {
+  padding: 6px 10px;
+}
+
+button.toggle.on {
+  background: #0f2a38;
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.speed,
+.slider {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -108,64 +485,30 @@ button:disabled {
   font-size: 13px;
 }
 
+.slider input {
+  width: 160px;
+  max-width: 100%;
+}
+
 .status {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
+  margin: 0;
 }
 
 .status.error {
-  color: #ff7b72;
+  color: var(--danger);
 }
 
-.violation-banner {
-  margin-bottom: 16px;
-  padding: 12px 14px;
-  border: 2px solid #f85149;
-  border-radius: 10px;
-  background: #3d1417;
-  color: #ffdcd7;
-}
-
-.violation-banner h2 {
-  margin: 0 0 6px;
-  font-size: 16px;
-  color: #ff7b72;
-}
-
-.violation-first {
-  margin: 0;
+.group-label {
+  color: var(--muted);
   font-size: 13px;
-}
-
-.violation-banner ul {
-  margin: 8px 0 0;
-  padding-left: 18px;
-  font-size: 12px;
-}
-
-.violation-more {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: #ffa198;
-}
-
-.scoreboard {
-  margin-bottom: 16px;
-  padding: 12px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-
-.scoreboard h2 {
-  margin: 0 0 8px;
-  font-size: 16px;
 }
 
 .score-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px;
+  gap: 20px;
   margin: 4px 0 8px;
 }
 
@@ -176,38 +519,51 @@ button:disabled {
 
 .score-grid dt {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .score-grid dd {
   margin: 0;
   font-size: 20px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
-.group-label {
-  color: var(--muted);
-  font-size: 13px;
+/* Small screens: single column, larger tap targets, tighter type. */
+
+@media (max-width: 560px) {
+  .app {
+    padding: 12px 8px 32px;
+  }
+
+  .console-header h1 {
+    font-size: 19px;
+  }
+
+  button,
+  select {
+    padding: 9px 12px;
+    font-size: 14px;
+  }
+
+  .node-buttons button {
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  .feed-list {
+    max-height: 240px;
+  }
 }
 
-button.toggle {
-  padding: 6px 10px;
-}
+/* Motion is opt-out: nothing animates when the user asks for less of it. */
 
-button.toggle.on {
-  background: #1f6feb;
-  border-color: #58a6ff;
-  color: #ffffff;
-}
-
-.slider {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.slider input {
-  width: 180px;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
