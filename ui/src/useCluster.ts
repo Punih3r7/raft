@@ -8,16 +8,19 @@ import {
 } from '../../engine/src/attackers';
 import { applyAction, getState, type ChaosAction, type ChaosResult } from '../../engine/src/chaos';
 import { Cluster } from '../../engine/src/cluster';
-import type { NodeId } from '../../engine/src/types';
+import type { Link } from '../../engine/src/network';
+import type { NodeId, NodeState } from '../../engine/src/types';
 
 export interface Frame {
   tick: number;
   seed: number;
-  nodes: ReturnType<Cluster['node']>[];
+  nodes: NodeState[];
   alive: boolean[];
   messages: ReturnType<Cluster['messages']>;
   violations: ReturnType<Cluster['violations']>;
   leader: NodeId | null;
+  /** Links currently cut by a partition, as [smaller, larger] pairs. */
+  blockedLinks: Link[];
 }
 
 /** Ticks per second offered by the speed control. */
@@ -53,6 +56,35 @@ export interface RunRecord {
   mode: GameMode;
   events: RunEvent[];
   score: Score;
+}
+
+/** What a timeline marker means. */
+export type MarkerKind = 'election' | 'leader' | 'attack' | 'violation';
+
+export interface TimelineMarker {
+  kind: MarkerKind;
+  tick: number;
+  label: string;
+}
+
+/** One recorded tick, kept so the timeline can be scrubbed. */
+export interface HistoryEntry {
+  tick: number;
+  frame: Frame;
+  markers: TimelineMarker[];
+}
+
+export type Actor = 'attacker' | 'defender' | 'human';
+
+/** One chaos action with its tick and what it actually did. */
+export interface FeedEntry {
+  id: number;
+  /** Tick at which the action was applied, before the engine advanced. */
+  tick: number;
+  actor: Actor;
+  tool: string;
+  effect: string;
+  ok: boolean;
 }
 
 export function emptyScore(): Score {
@@ -104,6 +136,7 @@ function readFrame(cluster: Cluster): Frame {
     messages: cluster.messages(),
     violations: cluster.violations(),
     leader: cluster.leader(),
+    blockedLinks: cluster.blockedLinks(),
   };
 }
 
@@ -113,8 +146,97 @@ function makeAttacker(mode: GameMode, seed: number): Attacker | null {
   return null;
 }
 
-function applyDecision(cluster: Cluster, decision: AttackerDecision): ChaosResult | null {
-  return isWait(decision) ? null : applyAction(cluster, decision);
+/** Plain words for what an action did, taken from the engine's own result. */
+export function describeOutcome(
+  decision: AttackerDecision,
+  result: ChaosResult,
+): { tool: string; effect: string; ok: boolean } {
+  if (decision.type === 'wait') return { tool: 'wait', effect: 'no action', ok: true };
+
+  if (!result.ok) {
+    return { tool: decision.type, effect: result.error ?? 'action failed', ok: false };
+  }
+
+  switch (result.type) {
+    case 'kill_node':
+      return { tool: 'kill_node', effect: `N${result.node} crashed`, ok: true };
+    case 'revive_node':
+      return { tool: 'revive_node', effect: `N${result.node} revived`, ok: true };
+    case 'partition':
+      return {
+        tool: 'partition',
+        effect: `cut ${result.groups.map((group) => `[${group.join(', ')}]`).join(' from ')}`,
+        ok: true,
+      };
+    case 'heal':
+      return { tool: 'heal', effect: 'all partitions removed', ok: true };
+    case 'set_drop_rate':
+      return {
+        tool: 'set_drop_rate',
+        effect: `drop rate ${Math.round(result.dropRate * 100)}%`,
+        ok: true,
+      };
+    case 'client_write':
+      return {
+        tool: 'client_write',
+        effect:
+          result.leader === null
+            ? 'write accepted'
+            : `N${result.leader} appended ${decision.key}=${decision.value} at index ${result.index}`,
+        ok: true,
+      };
+    default:
+      return { tool: result.type, effect: 'applied', ok: true };
+  }
+}
+
+/** Markers for one tick, by comparing the frame before the step with the one after. */
+function markersFor(
+  before: Frame,
+  after: Frame,
+  attacksThisTick: number,
+): TimelineMarker[] {
+  const markers: TimelineMarker[] = [];
+
+  const newCandidates = after.nodes.filter(
+    (node) => node.role === 'candidate' && before.nodes[node.id]?.role !== 'candidate',
+  );
+  if (newCandidates.length > 0) {
+    markers.push({
+      kind: 'election',
+      tick: after.tick,
+      label: `election started by ${newCandidates.map((node) => `N${node.id}`).join(', ')}`,
+    });
+  }
+
+  if (before.leader !== after.leader) {
+    const from = before.leader === null ? 'no leader' : `N${before.leader}`;
+    const to = after.leader === null ? 'no leader' : `N${after.leader}`;
+    markers.push({
+      kind: 'leader',
+      tick: after.tick,
+      label: `leader changed: ${from} to ${to}`,
+    });
+  }
+
+  if (attacksThisTick > 0) {
+    markers.push({
+      kind: 'attack',
+      tick: after.tick,
+      label: `${attacksThisTick} chaos action${attacksThisTick === 1 ? '' : 's'}`,
+    });
+  }
+
+  const newViolations = after.violations.length - before.violations.length;
+  if (newViolations > 0) {
+    markers.push({
+      kind: 'violation',
+      tick: after.tick,
+      label: `${newViolations} invariant violation${newViolations === 1 ? '' : 's'}`,
+    });
+  }
+
+  return markers;
 }
 
 export function useCluster(initialSeed: number) {
@@ -134,6 +256,11 @@ export function useCluster(initialSeed: number) {
   const [lastRun, setLastRun] = useState<RunRecord | null>(null);
   const [replaying, setReplaying] = useState(false);
 
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [feed, setFeed] = useState<FeedEntry[]>([]);
+  /** null follows the live run; a number shows that recorded entry. */
+  const [cursor, setCursorState] = useState<number | null>(null);
+
   const attackerRef = useRef<Attacker | null>(null);
   const recordRef = useRef<RunRecord>({
     seed: initialSeed,
@@ -144,6 +271,28 @@ export function useCluster(initialSeed: number) {
   const replayRef = useRef<RunRecord | null>(null);
   const replayIndexRef = useRef(0);
 
+  // Refs mirror the state the tick loop needs, so a timer callback never reads
+  // a stale cursor or history.
+  const historyRef = useRef<HistoryEntry[]>([]);
+  const cursorRef = useRef<number | null>(null);
+  const feedIdRef = useRef(0);
+
+  const setCursor = useCallback((next: number | null) => {
+    cursorRef.current = next;
+    setCursorState(next);
+  }, []);
+
+  const pushHistory = useCallback((entry: HistoryEntry) => {
+    const next = [...historyRef.current, entry];
+    historyRef.current = next;
+    setHistory(next);
+  }, []);
+
+  const pushFeed = useCallback((entries: FeedEntry[]) => {
+    if (entries.length === 0) return;
+    setFeed((current) => [...current, ...entries]);
+  }, []);
+
   /** Rebuilds the cluster from a seed, clearing all derived UI state. */
   const build = useCallback((nextSeed: number, nextMode: GameMode, replay: RunRecord | null) => {
     const cluster = new Cluster({ seed: nextSeed });
@@ -152,6 +301,9 @@ export function useCluster(initialSeed: number) {
     replayRef.current = replay;
     replayIndexRef.current = 0;
     recordRef.current = { seed: nextSeed, mode: nextMode, events: [], score: emptyScore() };
+    historyRef.current = [];
+    cursorRef.current = null;
+    feedIdRef.current = 0;
 
     setSeed(nextSeed);
     setModeState(nextMode);
@@ -160,6 +312,9 @@ export function useCluster(initialSeed: number) {
     setLastResult(null);
     setScore(emptyScore());
     setReplaying(replay !== null);
+    setHistory([]);
+    setFeed([]);
+    setCursorState(null);
     setFrame(readFrame(cluster));
   }, []);
 
@@ -167,10 +322,41 @@ export function useCluster(initialSeed: number) {
    * Advances one tick. In a live run the attacker decides from the current
    * snapshot, then the defender, then the engine steps. In a replay the next
    * recorded events are applied instead, up to and including one `tick`.
+   *
+   * While the timeline is scrubbed back, this walks the recorded history
+   * forward instead of touching the cluster, so Play and Step work on a replay.
    */
   const step = useCallback(() => {
     const cluster = clusterRef.current;
     if (!cluster) return;
+
+    const scrubbed = cursorRef.current;
+    if (scrubbed !== null) {
+      if (scrubbed < historyRef.current.length - 1) {
+        setCursor(scrubbed + 1);
+      } else {
+        // The recorded run has been walked to its end.
+        setPlaying(false);
+      }
+      return;
+    }
+
+    const before = readFrame(cluster);
+    const applied: FeedEntry[] = [];
+    const record = (actor: Actor, decision: AttackerDecision) => {
+      if (isWait(decision)) return;
+      const result = applyAction(cluster, decision);
+      const outcome = describeOutcome(decision, result);
+      feedIdRef.current += 1;
+      applied.push({
+        id: feedIdRef.current,
+        tick: before.tick,
+        actor,
+        tool: outcome.tool,
+        effect: outcome.effect,
+        ok: outcome.ok,
+      });
+    };
 
     const replay = replayRef.current;
     if (replay) {
@@ -183,14 +369,14 @@ export function useCluster(initialSeed: number) {
         }
         replayIndexRef.current += 1;
         if (event.kind === 'tick') break;
-        applyDecision(cluster, event.decision);
+        record(event.actor, event.decision);
       }
     } else {
       const attackerDecision: AttackerDecision =
         attackerRef.current?.decide(getState(cluster)) ?? { type: 'wait' };
       const defenderDecision: AttackerDecision = defenderOn ? defend(cluster) : { type: 'wait' };
       if (!isWait(attackerDecision)) {
-        applyDecision(cluster, attackerDecision);
+        record('attacker', attackerDecision);
         recordRef.current.events.push({
           kind: 'action',
           actor: 'attacker',
@@ -198,7 +384,7 @@ export function useCluster(initialSeed: number) {
         });
       }
       if (!isWait(defenderDecision)) {
-        applyDecision(cluster, defenderDecision);
+        record('defender', defenderDecision);
         recordRef.current.events.push({
           kind: 'action',
           actor: 'defender',
@@ -210,21 +396,44 @@ export function useCluster(initialSeed: number) {
 
     cluster.step();
 
+    const after = readFrame(cluster);
+    pushFeed(applied);
+    pushHistory({
+      tick: after.tick,
+      frame: after,
+      markers: markersFor(before, after, applied.length),
+    });
+
     setScore((previous) => scoreOf(cluster, previous));
-    setFrame(readFrame(cluster));
+    setFrame(after);
     setDropRateState(cluster.dropRate);
     // An attacker or a replay can heal the cluster; clear the UI's view of it.
     if (cluster.blockedLinks().length === 0) setGroupA([]);
-  }, [defenderOn]);
+  }, [defenderOn, pushFeed, pushHistory, setCursor]);
 
   /** Single entry point for every human action the UI takes. */
   const act = useCallback(
     (action: ChaosAction): ChaosResult | null => {
       const cluster = clusterRef.current;
       if (!cluster) return null;
-      if (mode !== 'human' || replayRef.current) return null;
+      // Acting on a scrubbed-back view would change a cluster the user is not
+      // looking at, so the console refuses until the view is back at the live end.
+      if (mode !== 'human' || replayRef.current || cursorRef.current !== null) return null;
 
       const result = applyAction(cluster, action);
+      const outcome = describeOutcome(action, result);
+      feedIdRef.current += 1;
+      pushFeed([
+        {
+          id: feedIdRef.current,
+          tick: cluster.tick,
+          actor: 'human',
+          tool: outcome.tool,
+          effect: outcome.effect,
+          ok: outcome.ok,
+        },
+      ]);
+
       if (result.ok) {
         recordRef.current.events.push({ kind: 'action', actor: 'human', decision: action });
       }
@@ -238,7 +447,7 @@ export function useCluster(initialSeed: number) {
       setFrame(readFrame(cluster));
       return result;
     },
-    [mode],
+    [mode, pushFeed],
   );
 
   const setMode = useCallback(
@@ -268,6 +477,20 @@ export function useCluster(initialSeed: number) {
     build(record.seed, record.mode, { ...record, events: [...record.events] });
   }, [build, lastRun]);
 
+  /** Jumps the view to a recorded tick. Pausing keeps the view still. */
+  const scrubTo = useCallback(
+    (index: number) => {
+      if (historyRef.current.length === 0) return;
+      const clamped = Math.min(Math.max(index, 0), historyRef.current.length - 1);
+      setPlaying(false);
+      setCursor(clamped);
+    },
+    [setCursor],
+  );
+
+  /** Returns the view to the live end of the run. */
+  const resumeLive = useCallback(() => setCursor(null), [setCursor]);
+
   // The tick loop: a real timer drives the engine's virtual clock, so pausing
   // or changing speed only changes how often the engine is stepped.
   useEffect(() => {
@@ -281,8 +504,12 @@ export function useCluster(initialSeed: number) {
     recordRef.current.score = score;
   }, [score]);
 
+  const viewedFrame =
+    cursor === null ? frame : (history[cursor]?.frame ?? frame);
+
   return {
-    frame,
+    frame: viewedFrame,
+    liveFrame: frame,
     playing,
     setPlaying,
     ticksPerSecond,
@@ -303,5 +530,10 @@ export function useCluster(initialSeed: number) {
     groupA,
     dropRate,
     lastResult,
+    history,
+    feed,
+    cursor,
+    scrubTo,
+    resumeLive,
   };
 }
