@@ -17,42 +17,84 @@ export const INVARIANT_TITLES: Record<Violation['invariant'], string> = {
 };
 
 /**
- * Pulls the two node ids out of a violation detail, in the order the checker
- * wrote them. Every checker message names its nodes as `node N`, `nodes A and
- * B` or `leader of term T`; the first two distinct ids are the disagreeing
- * pair.
+ * How the checker words each violation. Two of the four name both sides by id;
+ * the other two name one node and describe the other side in words, so the card
+ * says so rather than inventing an id.
  */
-export function disagreeingNodes(detail: string): [NodeId, NodeId] | null {
-  const found: NodeId[] = [];
-  const patterns = [/nodes (\d) and (\d)/g, /node (\d)/g, /leader of term \d+/g];
+export const OTHER_SIDE: Record<Violation['invariant'], string | null> = {
+  oneLeaderPerTerm: null,
+  logMatching: null,
+  stateMachineSafety: 'an earlier commit of that index',
+  leaderCompleteness: 'the leader that committed it',
+};
 
-  for (const pattern of patterns) {
-    for (const match of detail.matchAll(pattern)) {
-      const ids = match[0].startsWith('leader of term') ? [] : match.slice(1);
-      for (const raw of ids) {
-        const id = Number(raw);
-        if (ALL_IDS.includes(id as NodeId) && !found.includes(id as NodeId)) {
-          found.push(id as NodeId);
-        }
-      }
+export interface Disagreement {
+  /** Every node id the detail names, in the order the checker wrote them. */
+  nodes: NodeId[];
+  /** "N0 vs N3" when two ids are named, otherwise a one-sided description. */
+  text: string;
+  /** True when both sides of the disagreement are named by an id. */
+  complete: boolean;
+}
+
+/** Every node id mentioned in a violation detail, first mention first. */
+export function nodesInDetail(detail: string): NodeId[] {
+  const found: NodeId[] = [];
+  const add = (raw: string | undefined) => {
+    const id = Number(raw);
+    if (Number.isInteger(id) && ALL_IDS.includes(id as NodeId) && !found.includes(id as NodeId)) {
+      found.push(id as NodeId);
     }
-    if (found.length >= 2) break;
+  };
+
+  // "nodes 0 and 3" and "leaders 1 and 4" name both sides in one phrase, so
+  // they are read before the single-node patterns.
+  for (const match of detail.matchAll(/\b(?:nodes|leaders) (\d) and (\d)/g)) {
+    add(match[1]);
+    add(match[2]);
+  }
+  for (const match of detail.matchAll(/\b(?:node|leader) (\d)/g)) add(match[1]);
+  // "index 2 term 1" and "term 3" are not node ids, so only the node and
+  // leader patterns above are read. Nothing else in the detail names a node.
+  return found;
+}
+
+/**
+ * Works out which two sides disagree, from the checker's own wording.
+ * Returns null only when the detail names no node at all.
+ */
+export function disagreeingNodes(
+  violation: Pick<Violation, 'invariant' | 'detail'>,
+): Disagreement | null {
+  const nodes = nodesInDetail(violation.detail);
+  if (nodes.length === 0) return null;
+
+  if (nodes.length >= 2) {
+    return { nodes: nodes.slice(0, 2), text: `N${nodes[0]} vs N${nodes[1]}`, complete: true };
   }
 
-  if (found.length < 2) return null;
-  return [found[0] as NodeId, found[1] as NodeId];
+  let other = OTHER_SIDE[violation.invariant] ?? 'the other side';
+
+  // The checker's leaderCompleteness message carries the committing term, which
+  // identifies the other side far better than a generic phrase.
+  const commitTerm = /in term (\d+)/.exec(violation.detail);
+  if (violation.invariant === 'leaderCompleteness' && commitTerm) {
+    other = `the term-${commitTerm[1]} commit`;
+  }
+
+  return { nodes, text: `N${nodes[0]} vs ${other}`, complete: false };
 }
 
 /**
  * Incident card for the first invariant violation of a run: which property
- * broke, when, and which two nodes disagree. Further violations are listed
+ * broke, when, and which two sides disagree. Further violations are listed
  * underneath so nothing is hidden.
  */
 export function IncidentCard({ violations, seed }: IncidentCardProps) {
   if (violations.length === 0) return null;
 
   const first = violations[0] as Violation;
-  const pair = disagreeingNodes(first.detail);
+  const sides = disagreeingNodes(first);
   const rest = violations.slice(1, 5);
 
   return (
@@ -76,12 +118,19 @@ export function IncidentCard({ violations, seed }: IncidentCardProps) {
           <dd>{first.seed}</dd>
         </div>
         <div>
-          <dt>Nodes</dt>
-          <dd>{pair ? `N${pair[0]} vs N${pair[1]}` : 'not stated'}</dd>
+          <dt>{sides?.complete === false ? 'Node vs' : 'Nodes'}</dt>
+          <dd>{sides ? sides.text : 'not stated by the checker'}</dd>
         </div>
       </dl>
 
       <p className="incident-detail">{first.detail}</p>
+
+      {sides?.complete === false && (
+        <p className="incident-note">
+          The checker names one node here and describes the other side in words; the full detail
+          above is its exact message.
+        </p>
+      )}
 
       {rest.length > 0 && (
         <ul className="incident-more">
