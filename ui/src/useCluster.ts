@@ -338,11 +338,11 @@ export function useCluster(initialSeed: number) {
     if (scrubbed !== null) {
       if (scrubbed < historyRef.current.length - 1) {
         setCursor(scrubbed + 1);
-      } else {
-        // The recorded run has been walked to its end.
-        setPlaying(false);
+        return;
       }
-      return;
+      // At the last recorded tick the view already matches the live run, so
+      // hand control back to the engine and carry on from there.
+      setCursor(null);
     }
 
     const before = readFrame(cluster);
@@ -511,6 +511,22 @@ export function useCluster(initialSeed: number) {
   const viewedFrame =
     cursor === null ? frame : (history[cursor]?.frame ?? frame);
 
+  /**
+   * Which node led which term, read off the recorded frames up to the viewed
+   * tick. The incident card uses it to name the other side of a
+   * leaderCompleteness violation, which the checker's own message leaves as a
+   * term number.
+   */
+  const leaderByTerm = new Map<number, NodeId>();
+  const upTo = cursor === null ? history.length : cursor + 1;
+  for (const entry of history.slice(0, upTo)) {
+    for (const node of entry.frame.nodes) {
+      if (node.role === 'leader' && !leaderByTerm.has(node.currentTerm)) {
+        leaderByTerm.set(node.currentTerm, node.id);
+      }
+    }
+  }
+
   return {
     frame: viewedFrame,
     liveFrame: frame,
@@ -539,5 +555,6 @@ export function useCluster(initialSeed: number) {
     cursor,
     scrubTo,
     resumeLive,
+    leaderByTerm,
   };
 }

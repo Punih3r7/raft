@@ -4,6 +4,11 @@ import type { NodeId } from '../../engine/src/types';
 interface IncidentCardProps {
   violations: readonly Violation[];
   seed: number;
+  /**
+   * Which node led which term, from the recorded run. Only used to name the
+   * other side of a leaderCompleteness violation; the engine is untouched.
+   */
+  leaderByTerm: ReadonlyMap<number, NodeId>;
 }
 
 const ALL_IDS: readonly NodeId[] = [0, 1, 2, 3, 4];
@@ -65,12 +70,27 @@ export function nodesInDetail(detail: string): NodeId[] {
  */
 export function disagreeingNodes(
   violation: Pick<Violation, 'invariant' | 'detail'>,
+  leaderByTerm: ReadonlyMap<number, NodeId> = new Map(),
 ): Disagreement | null {
   const nodes = nodesInDetail(violation.detail);
   if (nodes.length === 0) return null;
 
   if (nodes.length >= 2) {
     return { nodes: nodes.slice(0, 2), text: `N${nodes[0]} vs N${nodes[1]}`, complete: true };
+  }
+
+  // The checker's leaderCompleteness message gives the committing term, and the
+  // recorded run says who led it — together they name the other side by id.
+  if (violation.invariant === 'leaderCompleteness') {
+    const commitTerm = /in term (\d+)/.exec(violation.detail);
+    const committingLeader = commitTerm ? leaderByTerm.get(Number(commitTerm[1])) : undefined;
+    if (committingLeader !== undefined && committingLeader !== nodes[0]) {
+      return {
+        nodes: [nodes[0] as NodeId, committingLeader],
+        text: `N${nodes[0]} vs N${committingLeader}`,
+        complete: true,
+      };
+    }
   }
 
   let other = OTHER_SIDE[violation.invariant] ?? 'the other side';
@@ -90,11 +110,11 @@ export function disagreeingNodes(
  * broke, when, and which two sides disagree. Further violations are listed
  * underneath so nothing is hidden.
  */
-export function IncidentCard({ violations, seed }: IncidentCardProps) {
+export function IncidentCard({ violations, seed, leaderByTerm }: IncidentCardProps) {
   if (violations.length === 0) return null;
 
   const first = violations[0] as Violation;
-  const sides = disagreeingNodes(first);
+  const sides = disagreeingNodes(first, leaderByTerm);
   const rest = violations.slice(1, 5);
 
   return (
