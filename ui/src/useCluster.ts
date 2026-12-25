@@ -378,11 +378,7 @@ export function useCluster(initialSeed: number) {
     } else {
       const attackerDecision: AttackerDecision =
         attackerRef.current?.decide(getState(cluster)) ?? { type: 'wait' };
-      // The defender policy repairs the damage an attacker does. In Human mode
-      // the human is the attacker, so applying it there would silently undo the
-      // user's own partitions and drop rate on the very next tick.
-      const defenderDecision: AttackerDecision =
-        defenderOn && attackerRef.current !== null ? defend(cluster) : { type: 'wait' };
+      const defenderDecision: AttackerDecision = defenderOn ? defend(cluster) : { type: 'wait' };
       if (!isWait(attackerDecision)) {
         record('attacker', attackerDecision);
         recordRef.current.events.push({
