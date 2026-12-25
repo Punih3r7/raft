@@ -1,0 +1,32 @@
+=== motion, normal preference ===
+matches media query: false
+probe: {"inFlight":0,"animateMotion":0,"dots":10,"tick":14}
+probe: {"inFlight":4,"animateMotion":4,"dots":14,"tick":15}
+probe: {"inFlight":4,"animateMotion":4,"dots":14,"tick":16}
+probe: {"inFlight":0,"animateMotion":0,"dots":10,"tick":17}
+=== motion, reduced preference ===
+matches media query: true
+probe: {"inFlight":4,"animateMotion":0,"dots":14,"tick":18}
+probe: {"inFlight":4,"animateMotion":0,"dots":14,"tick":19}
+probe: {"inFlight":0,"animateMotion":0,"dots":10,"tick":20}
+probe: {"inFlight":4,"animateMotion":0,"dots":14,"tick":21}
+CSS transition duration under reduce: 1e-06s
+back to normal probe: {"inFlight":4,"animateMotion":4,"dots":14,"tick":22}
+back to normal probe: {"inFlight":0,"animateMotion":0,"dots":10,"tick":23}
+back to normal probe: {"inFlight":4,"animateMotion":4,"dots":14,"tick":24}
+back to normal probe: {"inFlight":4,"animateMotion":4,"dots":14,"tick":25}
+=== narrow 400px, populated run ===
+boxes: {"arena":{"x":8,"y":134,"w":384,"h":447},"feed":{"x":8,"y":1572,"w":384,"h":117},"timeline":{"x":8,"y":593,"w":384,"h":172}}
+overflow: {"scrollWidth":400,"clientWidth":400}
+arena rendered width: 366
+node-id font px on screen: 11.8
+log strip cell px on screen: 4.6
+smallest tap target: [{"t":"range","w":160,"h":16},{"t":"E\nt10\nelection start","w":358,"h":23},{"t":"L\nt12\nleader changed","w":358,"h":23},{"t":"N0","w":41,"h":34}]
+anything wider than viewport: LI.,BUTTON.tick,SPAN.tick-number,LI.,BUTTON.tick,SPAN.tick-number
+=== desktop 1280, populated run ===
+boxes: {"arena":{"x":55,"y":124,"w":824,"h":884},"feed":{"x":891,"y":124,"w":320,"h":117},"timeline":{"x":55,"y":1019,"w":824,"h":182}}
+overflow: {"scrollWidth":1265,"clientWidth":1265}
+grid columns: 824px 320px
+feed below arena? no (side by side)
+=== page errors ===
+page errors: none
