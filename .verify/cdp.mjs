@@ -129,7 +129,8 @@ window.__v = {
   },
   text(sel) {
     const e = document.querySelector(sel);
-    return e ? e.innerText.replace(/\\s+/g, ' ').trim() : null;
+    // innerText is undefined on SVG elements, so fall back to textContent.
+    return e ? String(e.innerText ?? e.textContent ?? '').replace(/\\s+/g, ' ').trim() : null;
   },
   arenaLabel() {
     const e = document.querySelector('.arena');

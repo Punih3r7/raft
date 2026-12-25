@@ -44,12 +44,16 @@ await ev('window.__v.click("Pause")');
 await ev('window.__v.click("Send command to leader")');
 await sleep(150);
 await ev('window.__v.click("Play")');
-await until('/commit \\d+/.test(window.__v.text(".node-meta") || "") || window.__v.tick() > 60');
-await sleep(700);
+await until(
+  `[...document.querySelectorAll('.arena rect')].some((r) => r.getAttribute('fill') === '#3ddc97')`,
+  20000,
+);
+await sleep(900);
 await ev('window.__v.click("Pause")');
 await sleep(250);
 console.log('shot1 state: ' + (await ev('return window.__v.arenaLabel()')));
-console.log('shot1 status: ' + (await ev('return window.__v.text(".controls .control-row:nth-of-type(3) .status")')));
+console.log('shot1 status: ' + (await ev('return window.__v.text(".controls .status:last-of-type")')));
+console.log('shot1 filled log cells: ' + (await ev('return [...document.querySelectorAll(".arena rect")].filter((r) => r.getAttribute("fill") !== "#18222e").length')));
 await shoot('.app', './../docs/img/arena-leader.png');
 
 // --- shot 2: leader killed, a new leader elected in a later term ---
