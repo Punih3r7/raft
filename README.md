@@ -10,8 +10,8 @@ run is reproducible from its seed.
 
 ## Screenshots
 
-Captured from the built arena (`docs/arena`), cropped to the app, seed 1,
-driven by hand: Play, send a command, kill the leader, partition.
+Captured from the built arena (`docs/arena`) in headless Chromium, cropped to the
+app, seed 1, driven by hand: Play, send a command, kill the leader.
 
 | Healthy cluster, leader elected, one command committed | Leader N4 killed, N0 elected in term 2 |
 |---|---|
@@ -77,11 +77,23 @@ npm run preview   # serve the built bundle
 The build writes to `docs/arena` with `base: './'`, so GitHub Pages can serve
 the project from `/docs` at any sub-path.
 
-The arena shows a five-node ring coloured by role, terms, commit indexes,
-term-coloured log blocks and animated in-flight messages. Controls cover
+The arena shows a five-node ring coloured by role, one accent colour per term as
+a ring around each node, an election-timeout countdown arc on every follower
+and candidate, and a log strip under each node whose cells are coloured
+committed / replicated / uncommitted, with a red outline where an entry differs
+from the leader's. In-flight messages travel between nodes; with
+`prefers-reduced-motion` they are drawn still instead. Controls cover
 play/pause, step, reset, speed, kill/revive, partition/heal, a drop-rate slider
-and client writes. Invariant violations appear in a red banner carrying the tick
-and seed.
+and client writes.
+
+Below the arena a timeline records one clickable cell per tick, marked for
+elections, leader changes, attacks and invariant violations, plus a marker list
+that scrubs to the same ticks. An attack feed lists every chaos action with its
+tick, actor, tool and effect. An invariant violation raises an incident card
+naming the broken invariant, the tick, the seed and the two sides that disagree.
+
+The layout is two columns above 900px and one column below it, so the feed drops
+under the arena on a phone.
 
 ### Scoreboard
 
@@ -89,7 +101,9 @@ and seed.
   the cluster from the same seed.
 - **Defender policy:** a repair-only rule applied after the attacker each tick —
   revive a dead node when fewer than three are alive, heal a partition, then
-  clear the drop rate. It can be switched off.
+  clear the drop rate. It can be switched off. It runs in Human mode too, where
+  the human is the attacker, so with it on a partition is healed and the drop
+  rate cleared on the very next tick.
 - **Score:** ticks with a working leader and a three-node quorum, minus
   invariant violations, floored at 0.
 - **Replay:** `Finish run` records the run; `Replay last run` rebuilds a fresh
@@ -260,11 +274,25 @@ is how many seeds the hunt needed to see the bug once — 5 for
 
 **Unverified**
 
-- **The UI has not been exercised in a browser.** Loads and renders were
-  observed, but play/pause/step/reset/speed, kill/revive, partition/heal, the
-  drop-rate slider, client writes, animated messages, role and log changes, the
-  violation banner, the scoreboard modes and the replay have not been driven
-  end to end.
+- **The browser checks were headless Chromium only.** Every control below was
+  driven in headless Chromium over the DevTools protocol against the built
+  bundle. No real phone, no touch input, no Safari, no Firefox.
+- **The incident card has never been seen in a browser.** The UI has no way to
+  switch on a planted bug, so a run in the browser cannot produce a violation
+  and the card cannot appear. Its text was checked only against real violation
+  messages from the engine and the MCP server, in a plain script.
+- **Reduced motion was checked with an emulated media query,** not with a real
+  OS setting.
+- **Replay was checked for one human-mode run.** A 42-tick human run replayed
+  to the same tick, the same score, the same node states and the same timeline
+  markers. Replays of Random and Scripted runs, and runs that change mode
+  part-way through, were not replayed to completion.
+- **Random and Scripted modes were watched for a few seconds each,** long enough
+  to see attacker and defender actions land in the feed and the score move. They
+  were not run for hundreds of ticks, and no violation was reached in the UI.
+- **The 400px layout was emulated at 400x800.** The page does not scroll
+  sideways at that width, but log-strip cells render about 6px across, which is
+  small enough to need the cell tooltips.
 - **The MCP server was tested with raw stdin pipes,** not with an official MCP
   SDK client, and not under concurrent requests.
 - **The LLM attacker adapter has never called a real endpoint.** Its tests use
