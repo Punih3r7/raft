@@ -1,0 +1,31 @@
+=== elect a leader ===
+leader: {"leader":4,"tick":12}
+=== defender ON in human mode: does it undo the human? ===
+cut links right after partition: 6
+controls notice: tick 12 · leader N4 · in flight 4 | partitioned: [0, 1] | [2, 3, 4] | last action: partition ok
+cut links after one tick (defender on): 0
+feed: t12 DEFENDER heal all partitions removed || t12 YOU partition cut [0, 1] from [2, 3, 4]
+slider label after set: Drop rate 40%
+slider label after one tick (defender on): Drop rate 0%
+=== defender OFF: do partition and drop rate hold? ===
+defender toggle: CLICKED
+defender label: Defender policy: off
+cut links right after partition: 6
+cut links after 5 ticks (defender off): 6
+partition status: last action: partition ok
+slider label after 3 ticks (defender off): Drop rate 40%
+feed: t19 YOU set_drop_rate drop rate 40% || t14 YOU partition cut [0, 1] from [2, 3, 4] || t13 DEFENDER set_drop_rate drop rate 0% || t13 YOU set_drop_rate drop rate 40% || t12 DEFENDER heal all partitions removed || t12 YOU partition cut [0, 1] from [2, 3, 4]
+heal enabled? true
+heal click: CLICKED
+cut links after heal: 0
+=== kill + revive with defender off ===
+kill N4: CLICKED
+arena: Raft cluster at tick 22. N0 follower term 1, N1 follower term 1, N2 follower term 1, N3 follower term 1, N4 down term 1.
+revive N4: CLICKED
+arena: Raft cluster at tick 22. N0 follower term 1, N1 follower term 1, N2 follower term 1, N3 follower term 1, N4 follower term 1.
+kill button back? yes
+=== reduced motion ===
+reduced motion while playing: {"animate":0,"dots":10,"tick":46}
+normal motion while playing: {"animate":0,"tick":65}
+=== page errors ===
+page errors: none
