@@ -176,15 +176,19 @@ export function describeOutcome(
         effect: `drop rate ${Math.round(result.dropRate * 100)}%`,
         ok: true,
       };
-    case 'client_write':
+    case 'client_write': {
+      // `result.type` is 'client_write' here, but TypeScript cannot see that
+      // `decision` carries the same discriminant; narrow it explicitly.
+      const write = decision.type === 'client_write' ? decision : null;
       return {
         tool: 'client_write',
         effect:
           result.leader === null
             ? 'write accepted'
-            : `N${result.leader} appended ${decision.key}=${decision.value} at index ${result.index}`,
+            : `N${result.leader} appended ${write ? `${write.key}=${write.value}` : 'entry'} at index ${result.index}`,
         ok: true,
       };
+    }
     default:
       return { tool: result.type, effect: 'applied', ok: true };
   }

@@ -44,8 +44,8 @@ export function cellStatus(node: NodeState, entry: LogEntry): CellStatus {
   if (entry.index <= node.commitIndex) return 'committed';
 
   if (node.role === 'leader') {
-    const holders = (Object.keys(node.matchIndex) as NodeId[]).filter(
-      (peer) => (node.matchIndex[peer] ?? 0) >= entry.index,
+    const holders = (Object.keys(node.matchIndex) as string[]).filter(
+      (peer) => (node.matchIndex[peer as unknown as NodeId] ?? 0) >= entry.index,
     );
     // The leader holds it too, so a majority means quorum entries.
     if (holders.length + 1 >= 3) return 'replicated';
