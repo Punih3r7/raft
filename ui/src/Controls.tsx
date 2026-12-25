@@ -12,6 +12,8 @@ interface ControlsProps {
   lastResult: ChaosResult | null;
   /** Human chaos actions are only accepted in Human mode. */
   humanControlsEnabled: boolean;
+  /** True while the timeline is scrubbed back, so actions are refused. */
+  scrubbed: boolean;
   onTogglePlay: () => void;
   onStep: () => void;
   onReset: () => void;
@@ -29,6 +31,7 @@ export function Controls({
   dropRate,
   lastResult,
   humanControlsEnabled,
+  scrubbed,
   onTogglePlay,
   onStep,
   onReset,
@@ -47,11 +50,13 @@ export function Controls({
   };
 
   const groupB = ALL_IDS.filter((id) => !groupA.includes(id));
+  const canAct = humanControlsEnabled && !scrubbed;
 
   return (
-    <div className="controls">
+    <div className="panel controls">
+      <h2>Transport</h2>
       <div className="control-row">
-        <button type="button" onClick={onTogglePlay}>
+        <button type="button" className="primary" onClick={onTogglePlay}>
           {playing ? 'Pause' : 'Play'}
         </button>
         <button type="button" onClick={onStep} disabled={playing}>
@@ -76,16 +81,23 @@ export function Controls({
         </label>
       </div>
 
+      <h2>Chaos</h2>
+
       {!humanControlsEnabled && (
         <p className="status">
           An attacker is driving the cluster in this mode. Switch to Human to act by hand.
+        </p>
+      )}
+      {humanControlsEnabled && scrubbed && (
+        <p className="status">
+          Viewing a recorded tick. Choose “Back to live” on the timeline to act again.
         </p>
       )}
 
       <div className="control-row">
         <button
           type="button"
-          disabled={!humanControlsEnabled}
+          disabled={!canAct}
           onClick={() => {
             setWrites((count) => count + 1);
             onAction({ type: 'client_write', key: `k${writes}`, value: writes });
@@ -94,8 +106,8 @@ export function Controls({
           Send command to leader
         </button>
         <span className="status">
-          tick {frame.tick} · leader {frame.leader === null ? 'none' : `N${frame.leader}`} ·
-          in flight {frame.messages.length}
+          tick {frame.tick} · leader {frame.leader === null ? 'none' : `N${frame.leader}`} · in
+          flight {frame.messages.length}
         </span>
       </div>
 
@@ -104,7 +116,7 @@ export function Controls({
           <button
             key={id}
             type="button"
-            disabled={!humanControlsEnabled}
+            disabled={!canAct}
             onClick={() =>
               onAction({ type: frame.alive[id] ? 'kill_node' : 'revive_node', node: id })
             }
@@ -129,7 +141,7 @@ export function Controls({
         ))}
         <button
           type="button"
-          disabled={!humanControlsEnabled || selected.length === 0}
+          disabled={!canAct || selected.length === 0}
           onClick={() =>
             onAction({
               type: 'partition',
@@ -142,7 +154,7 @@ export function Controls({
         <button
           type="button"
           onClick={() => onAction({ type: 'heal' })}
-          disabled={!humanControlsEnabled || groupA.length === 0}
+          disabled={!canAct || groupA.length === 0}
         >
           Heal
         </button>
@@ -156,7 +168,7 @@ export function Controls({
             min={0}
             max={100}
             step={5}
-            disabled={!humanControlsEnabled}
+            disabled={!canAct}
             value={Math.round(dropRate * 100)}
             onChange={(event) =>
               onAction({ type: 'set_drop_rate', dropRate: Number(event.target.value) / 100 })
