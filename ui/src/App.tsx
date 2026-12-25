@@ -28,7 +28,11 @@ export function App() {
         </p>
       </header>
 
-      <IncidentCard violations={frame.violations} seed={cluster.seed} />
+      <IncidentCard
+        violations={frame.violations}
+        seed={cluster.seed}
+        leaderByTerm={cluster.leaderByTerm}
+      />
 
       <main className="console-grid">
         <div className="console-main">
