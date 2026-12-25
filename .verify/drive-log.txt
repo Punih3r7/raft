@@ -2,7 +2,7 @@
 arena: Raft cluster at tick 0. N0 follower term 0, N1 follower term 0, N2 follower term 0, N3 follower term 0, N4 follower term 0.
 boxes: {"arena":{"x":55,"y":124,"w":824,"h":884},"feed":{"x":891,"y":124,"w":320,"h":69},"timeline":{"x":55,"y":1019,"w":824,"h":69}}
 overflow: {"scrollWidth":1265,"clientWidth":1265}
-counts: {"ticks":0,"feed":0,"marks":0,"animate":0,"dots":10,"incident":0,"logCells":0}
+counts: {"ticks":0,"feed":0,"marks":0,"animate":0,"dots":10,"incident":0,"logCells":60}
 === B. Play ===
 play click: CLICKED
 after 2.5s playing: {"tick":10,"leader":null,"label":"Raft cluster at tick 10. N0 follower term 0, N1 follower term 0, N2 follower term 0, N3 follower term 0, N4 candidate term 1."}
@@ -16,30 +16,30 @@ speed set to 1: 1
 speed set to 16: 16
 === E. Reset ===
 after reset: Raft cluster at tick 0. N0 follower term 0, N1 follower term 0, N2 follower term 0, N3 follower term 0, N4 follower term 0.
-counts after reset: {"ticks":0,"feed":0,"marks":0,"animate":0,"dots":10,"incident":0,"logCells":0}
+counts after reset: {"ticks":0,"feed":0,"marks":0,"animate":0,"dots":10,"incident":0,"logCells":60}
 === F. Play until a leader exists ===
-leader elected: {"leader":4,"tick":12}
+leader elected: {"leader":4,"tick":15}
 === G. Send command to leader ===
-client write: CLICKED; log cells 0 -> 5
+client write: CLICKED; log cells 60 -> 65
 status line: last action: client_write ok
-feed head: t12
+feed head: t15
 YOU
 client_write
 N4 appended k0=0 at index 1
 === H. Kill the leader ===
 killing leader N4: CLICKED
-arena after kill: Raft cluster at tick 31. N0 follower term 1, N1 follower term 1, N2 follower term 1, N3 follower term 1, N4 down term 1.
-feed head: t31
+arena after kill: Raft cluster at tick 34. N0 follower term 1, N1 follower term 1, N2 follower term 1, N3 follower term 1, N4 down term 1.
+feed head: t34
 YOU
 kill_node
 N4 crashed
-new leader: {"leader":0,"tick":55}
+new leader: {"leader":3,"tick":58}
 === I. Partition ===
 partition click: DISABLED
 heal disabled now? true
 status: last action: kill_node ok
 cut links drawn: 0
-feed head: t31
+feed head: t34
 YOU
 kill_node
 N4 crashed
@@ -47,42 +47,42 @@ N4 crashed
 heal click: DISABLED
 cut links after heal: 0
 heal disabled again? true
-feed head: t31
+feed head: t34
 YOU
 kill_node
 N4 crashed
 === K. Drop-rate slider ===
 slider set 35: SET
 slider label: Drop rate 35%
-feed head: t55
+feed head: t58
 YOU
 set_drop_rate
 drop rate 35%
 === L. Timeline scrub ===
-live counts: {"ticks":55,"feed":3,"marks":4,"animate":4,"dots":14,"incident":0,"logCells":5}
+live counts: {"ticks":58,"feed":3,"marks":7,"animate":4,"dots":14,"incident":0,"logCells":65}
 scrub: CLICKED tick index 1
 viewed label: Raft cluster at tick 2. N0 follower term 0, N1 follower term 0, N2 follower term 0, N3 follower term 0, N4 follower term 0.
-timeline head: TIMELINE tick 2 of 55 Back to live
+timeline head: TIMELINE tick 2 of 58 Back to live
 chaos buttons disabled while scrubbed? true
 back to live: CLICKED
-viewed label after back-to-live: Raft cluster at tick 55. N0 leader term 2, N1 follower term 2, N2 follower term 2, N3 follower term 2, N4 down term 1.
-marker list rows: 4
+viewed label after back-to-live: Raft cluster at tick 58. N0 follower term 2, N1 follower term 2, N2 follower term 2, N3 leader term 2, N4 down term 1.
+marker list rows: 7
 first marker: E
 t10
 election started by N4
 === M. Finish run + Replay last run ===
 finish run: CLICKED
-last-run line: Last run: seed 1, human mode, 55 tick(s), score 30. Replay rebuilds the cluster from seed 1 and re-applies its 58 recorded event(s).
+last-run line: Last run: seed 1, human mode, 58 tick(s), score 36. Replay rebuilds the cluster from seed 1 and re-applies its 61 recorded event(s).
 replay click: CLICKED
-after replay start: {"tick":0,"counts":{"ticks":0,"feed":0,"marks":0,"animate":0,"dots":10,"incident":0,"logCells":0},"replayBtn":"SCOREBOARD Human Random attacker Scripted attacker Defender policy: on Finish run Replaying… Score 0 Healthy ticks 0 / 0 Violations 0 Score = ticks with a leader and a 3-node quorum, minus invariant violations. Last run: seed 1, human mode, 55 tick(s), score 30. Replay rebuilds the cluster from seed 1 and re-applies its 58 recorded event(s)."}
+after replay start: {"tick":0,"counts":{"ticks":0,"feed":0,"marks":0,"animate":0,"dots":10,"incident":0,"logCells":60},"replayBtn":"SCOREBOARD Human Random attacker Scripted attacker Defender policy: on Finish run Replaying… Score 0 Healthy ticks 0 / 0 Violations 0 Score = ticks with a leader and a 3-node quorum, minus invariant violations. Last run: seed 1, human mode, 58 tick(s), score 36. Replay rebuilds the cluster from seed 1 and re-applies its 61 recorded event(s)."}
 replay button disabled while replaying? true
 chaos disabled while replaying? true
-replay advanced to tick 48 (live end was 55) -> MISMATCH
-replay scoreboard: Score 23 Healthy ticks 23 / 48 Violations 0
+replay advanced to tick 48 (live end was 58) -> MISMATCH
+replay scoreboard: Score 26 Healthy ticks 26 / 48 Violations 0
 === N. Random mode ===
 random click: CLICKED
 chaos disabled in random mode? true
-random mode after 3s: {"tick":48,"counts":{"ticks":48,"feed":49,"marks":45,"animate":2,"dots":12,"incident":0,"logCells":5}}
+random mode after 3s: {"tick":48,"counts":{"ticks":48,"feed":49,"marks":45,"animate":2,"dots":12,"incident":0,"logCells":65}}
 feed head: t47
 DEFENDER
 heal
@@ -90,7 +90,7 @@ all partitions removed
 score: Score 23 Healthy ticks 23 / 48 Violations 0
 === O. Scripted mode ===
 scripted click: CLICKED
-scripted mode after 3s: {"tick":48,"counts":{"ticks":48,"feed":39,"marks":41,"animate":0,"dots":10,"incident":0,"logCells":0}}
+scripted mode after 3s: {"tick":48,"counts":{"ticks":48,"feed":39,"marks":41,"animate":0,"dots":10,"incident":0,"logCells":60}}
 feed head: t47
 ATTACKER
 set_drop_rate
@@ -101,7 +101,7 @@ defender label now: Defender policy: off
 === Q. page errors ===
 page errors: none
 === R. narrow 400px ===
-boxes: {"arena":{"x":8,"y":134,"w":384,"h":447},"feed":{"x":8,"y":1520,"w":384,"h":69},"timeline":{"x":8,"y":593,"w":384,"h":69}}
+boxes: {"arena":{"x":8,"y":134,"w":384,"h":447},"feed":{"x":8,"y":1532,"w":384,"h":69},"timeline":{"x":8,"y":593,"w":384,"h":69}}
 overflow: {"scrollWidth":400,"clientWidth":400}
 grid columns: 384px
 smallest button: {"t":"N0","w":41,"h":34}
