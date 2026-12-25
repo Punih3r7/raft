@@ -286,6 +286,12 @@ export function useCluster(initialSeed: number) {
    * attacker and defender actions.
    */
   const pendingHumanActionsRef = useRef(0);
+  /**
+   * Frame as it stood at the last recorded tick, before any human action since.
+   * Markers compare consecutive ticks, so a human kill between two ticks must
+   * not hide the leader change it causes.
+   */
+  const pendingBeforeRef = useRef<Frame | null>(null);
 
   const setCursor = useCallback((next: number | null) => {
     cursorRef.current = next;
@@ -315,6 +321,7 @@ export function useCluster(initialSeed: number) {
     cursorRef.current = null;
     feedIdRef.current = 0;
     pendingHumanActionsRef.current = 0;
+    pendingBeforeRef.current = null;
 
     setSeed(nextSeed);
     setModeState(nextMode);
@@ -352,7 +359,8 @@ export function useCluster(initialSeed: number) {
       setCursor(null);
     }
 
-    const before = readFrame(cluster);
+    const before = pendingBeforeRef.current ?? readFrame(cluster);
+    pendingBeforeRef.current = null;
     const applied: FeedEntry[] = [];
     const record = (actor: Actor, decision: AttackerDecision) => {
       if (isWait(decision)) return;
@@ -433,10 +441,12 @@ export function useCluster(initialSeed: number) {
       // looking at, so the console refuses until the view is back at the live end.
       if (mode !== 'human' || replayRef.current || cursorRef.current !== null) return null;
 
+      if (pendingBeforeRef.current === null) pendingBeforeRef.current = readFrame(cluster);
       const result = applyAction(cluster, action);
       const outcome = describeOutcome(action, result);
       feedIdRef.current += 1;
-      pendingHumanActionsRef.current += 1;
+      // A refused action changed nothing, so it is not an attack on the timeline.
+      if (result.ok) pendingHumanActionsRef.current += 1;
       pushFeed([
         {
           id: feedIdRef.current,
