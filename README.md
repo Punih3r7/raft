@@ -8,6 +8,16 @@ The point of the project is to watch Raft's safety properties hold under attack
 and to see exactly how they break when a bug is planted in the protocol. Every
 run is reproducible from its seed.
 
+## Screenshots
+
+Captured from the built arena (`docs/arena`), cropped to the app, seed 1,
+driven by hand: Play, send a command, kill the leader, partition.
+
+| Healthy cluster, leader elected, one command committed | Leader N4 killed, N0 elected in term 2 |
+|---|---|
+| ![leader](docs/img/arena-leader.png) | ![chaos](docs/img/arena-chaos.png) |
+
+
 ## Layout
 
 | Path | What it is |
@@ -257,9 +267,11 @@ is how many seeds the hunt needed to see the bug once — 5 for
   end to end.
 - **The MCP server was tested with raw stdin pipes,** not with an official MCP
   SDK client, and not under concurrent requests.
-- **The LLM attacker has never called a real endpoint.** Its tests use a fake
-  client, so the prompt, parsing and fallback logic are covered, not the
-  behaviour of any particular model.
+- **The LLM attacker adapter has never called a real endpoint.** Its tests use
+  a fake client, so the prompt, parsing and fallback logic are covered, not the
+  behaviour of any particular model. The one AI session that did happen was
+  Puku's own agent calling the MCP tools (`docs/chaos-monkey-session.md`): a
+  single run, replayed with an identical result, not a comparison.
 - **Attackers are not wired into the UI or MCP beyond the scoreboard.** The
   random and scripted attackers drive the UI's Random and Scripted modes; the
-  LLM attacker is a library only.
+  LLM attacker adapter is a library only (the MCP server is the live AI path).
