@@ -4,6 +4,7 @@ import {
   LOG_CELL,
   LOG_GAP,
   LOG_MAX_CELLS,
+  LOG_SLOT_COLOR,
   NODE_RADIUS,
   ROLE_COLORS,
   ROLE_LABELS,
@@ -142,6 +143,19 @@ export function NodeView({
       <text x={x} y={y + 17} textAnchor="middle" className="node-meta">
         t{node.currentTerm} · c{node.commitIndex}
       </text>
+
+      {/* Empty slots first, so a short log still reads as a strip under the node. */}
+      {Array.from({ length: LOG_MAX_CELLS }, (_, slot) => (
+        <rect
+          key={`slot-${slot}`}
+          x={stripX + slot * (LOG_CELL + LOG_GAP)}
+          y={stripY}
+          width={LOG_CELL}
+          height={LOG_CELL}
+          rx={1}
+          fill={LOG_SLOT_COLOR}
+        />
+      ))}
 
       {visibleLog.map((entry) => {
         const status = cellStatus(node, entry);

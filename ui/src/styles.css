@@ -550,6 +550,11 @@ button.toggle.on {
     flex: 1 1 calc(50% - 4px);
   }
 
+  /* A 16px-tall range input is hard to hit with a thumb. */
+  .slider input {
+    min-height: 28px;
+  }
+
   .feed-list {
     max-height: 240px;
   }

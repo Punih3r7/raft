@@ -17,9 +17,11 @@ export const TERM_RING_RADIUS = NODE_RADIUS + 5;
 export const TIMEOUT_ARC_RADIUS = NODE_RADIUS + 11;
 
 /** Log strip cells, sized to fit 12 entries under a node without overlapping. */
-export const LOG_CELL = 6;
+export const LOG_CELL = 8;
 export const LOG_GAP = 2;
 export const LOG_MAX_CELLS = 12;
+/** Empty slot behind each log cell, so the strip reads as a strip when short. */
+export const LOG_SLOT_COLOR = '#18222e';
 
 export const ROLE_COLORS: Record<Role, string> = {
   follower: '#2f5d8a',
