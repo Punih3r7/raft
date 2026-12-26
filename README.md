@@ -8,6 +8,48 @@ The point of the project is to watch Raft's safety properties hold under attack
 and to see exactly how they break when a bug is planted in the protocol. Every
 run is reproducible from its seed.
 
+
+[![Live arena](https://img.shields.io/website?url=https%3A%2F%2Fpunih3r7.github.io%2Fraft%2Farena%2F&label=live%20arena&up_message=online&down_message=offline&style=flat-square)](https://punih3r7.github.io/raft/arena/)
+[![Last commit](https://img.shields.io/github/last-commit/Punih3r7/raft?style=flat-square)](https://github.com/Punih3r7/raft/commits/main)
+[![Commits](https://img.shields.io/github/commit-activity/t/Punih3r7/raft?label=commits&style=flat-square)](https://github.com/Punih3r7/raft/commits/main)
+[![Errors repo](https://img.shields.io/github/last-commit/Punih3r7/puku-errors?label=editor%20findings&style=flat-square)](https://github.com/Punih3r7/puku-errors)
+
+## Links
+
+| | |
+|---|---|
+| **Play the arena** | https://punih3r7.github.io/raft/arena/ (works on a phone) |
+| **Live build dashboard** | https://punih3r7.github.io/raft/ (commits and findings, refreshes itself) |
+| **Experiment results** | [docs/results.md](docs/results.md), raw data in [results/](results/) |
+| **The AI attacker session** | [docs/chaos-monkey-session.md](docs/chaos-monkey-session.md), log in [results/llm-session-1.json](results/llm-session-1.json) |
+| **Puku Editor findings** | https://github.com/Punih3r7/puku-errors (7 findings, tool-failure data, screenshots) |
+| **Bug log kept by the agent** | [docs/bug-log.md](docs/bug-log.md) |
+| **Recovery after a power cut** | [docs/RECOVERY.md](docs/RECOVERY.md) |
+
+## What this is, in one minute
+
+1. **Raft** keeps copies of a log identical across five servers, even when servers crash or the network splits.
+2. This project simulates a five-node cluster deterministically, so any run can be replayed from its seed.
+3. An **attacker** (you, a random one, a scripted one, or an AI agent through MCP) tries to break it.
+4. An **invariant checker** watches every tick for the four Raft safety properties and flags the first violation.
+5. Two **planted bugs** show what a real violation looks like and how quickly attackers find it.
+
+The whole thing was built unattended by Puku Editor (Opus 4.8) under a supervisor script; the problems Puku had along the way are written up in the Errors repo above.
+
+## Try it in 60 seconds
+
+```bash
+# the arena, no install: open https://punih3r7.github.io/raft/arena/
+git clone git@github.com:Punih3r7/raft.git && cd raft
+(cd engine && npm install && npm test)      # 268 tests
+(cd ui && npm install && npm run dev)       # arena on localhost
+node mcp/server.mjs --bug=skipLogUpToDateCheck   # MCP server with a planted bug
+```
+
+## Contents
+
+[Screenshots](#screenshots) · [Layout](#layout) · [Requirements](#requirements) · [Engine tests](#engine-tests) · [UI](#ui) · [Seed hunt](#seed-hunt) · [MCP server](#mcp-server) · [Attackers](#attackers) · [Experiment](#experiment) · [Limitations](#limitations)
+
 ## Screenshots
 
 Captured from the built arena (`docs/arena`) in headless Chromium, cropped to the
