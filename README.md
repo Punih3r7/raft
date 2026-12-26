@@ -20,6 +20,7 @@ run is reproducible from its seed.
 |---|---|
 | **Play the arena** | https://punih3r7.github.io/raft/arena/ (works on a phone) |
 | **Live build dashboard** | https://punih3r7.github.io/raft/ (commits and findings, refreshes itself) |
+| **Raft explained + system design** | [docs/raft-design.md](docs/raft-design.md) |
 | **Experiment results** | [docs/results.md](docs/results.md), raw data in [results/](results/) |
 | **The AI attacker session** | [docs/chaos-monkey-session.md](docs/chaos-monkey-session.md), log in [results/llm-session-1.json](results/llm-session-1.json) |
 | **Puku Editor findings** | https://github.com/Punih3r7/puku-errors (8 findings, tool-failure data, screenshots) |
@@ -36,6 +37,72 @@ run is reproducible from its seed.
 
 The whole thing was built unattended by Puku Editor (Opus 4.8) under a supervisor script; the problems Puku had along the way are written up in the Errors repo above.
 
+## Raft in simple words
+
+**Raft** keeps one ordered log identical on several servers, so the cluster keeps working when servers crash or the network splits. Two rules do the work: **one leader at a time**, and **an entry is done only when a majority (3 of 5) has stored it**.
+
+### Election in five words
+
+> Silence, random timer, new term, ask for votes, majority wins.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Follower
+    Follower --> Candidate: no heartbeat for a random time
+    Candidate --> Candidate: split vote, wait and retry
+    Candidate --> Leader: majority of votes
+    Candidate --> Follower: saw a leader or higher term
+    Leader --> Follower: saw a higher term
+```
+
+```mermaid
+sequenceDiagram
+    participant A as A (leader, crashed)
+    participant B as B
+    participant C as C
+    participant D as D
+    participant E as E
+    Note over B,E: heartbeats stop, random timers run
+    Note over C: C's timer ends first
+    C->>C: term 2, vote for myself
+    C->>B: vote for me?
+    C->>D: vote for me?
+    C->>E: vote for me?
+    B-->>C: yes
+    D-->>C: yes
+    Note over C: 3 of 5 is a majority, C is leader
+    C->>B: heartbeat (term 2)
+    C->>D: heartbeat (term 2)
+    C->>E: heartbeat (term 2)
+```
+
+A server votes **once per term**, and only for a candidate whose log is **at least as up to date as its own**. Skipping that second check is the planted bug `skipLogUpToDateCheck`, and the arena shows committed data being lost.
+
+### Building it for real (ideas, not a language)
+
+```mermaid
+flowchart TB
+    Client(["Clients"]) --> API
+    subgraph Node["One server"]
+      API["Client API<br/>redirect to leader"]
+      Core["Raft core<br/>pure logic, no I/O"]
+      Log[("Durable log + term + vote<br/>fsync before replying")]
+      SM["State machine<br/>the real data"]
+      Timer["Election + heartbeat timers"]
+      Net["Peer RPC"]
+      API --> Core
+      Core --> Log
+      Core -->|"apply committed"| SM
+      Timer --> Core
+      Core <--> Net
+    end
+    Net <--> Peers(["Other servers"])
+```
+
+Build order: pure core, election, replication, **simulated network and invariant checks**, durable storage, client API with request ids, snapshots, membership. Test in a simulator first, which is what this repo does.
+
+Full write-up with every diagram, the design table and common mistakes: **[docs/raft-design.md](docs/raft-design.md)**.
+
 ## Try it in 60 seconds
 
 ```bash
@@ -48,7 +115,7 @@ node mcp/server.mjs --bug=skipLogUpToDateCheck   # MCP server with a planted bug
 
 ## Contents
 
-[Screenshots](#screenshots) · [Layout](#layout) · [Requirements](#requirements) · [Engine tests](#engine-tests) · [UI](#ui) · [Seed hunt](#seed-hunt) · [MCP server](#mcp-server) · [Attackers](#attackers) · [Experiment](#experiment) · [Limitations](#limitations)
+[Raft in simple words](#raft-in-simple-words) · [Screenshots](#screenshots) · [Layout](#layout) · [Requirements](#requirements) · [Engine tests](#engine-tests) · [UI](#ui) · [Seed hunt](#seed-hunt) · [MCP server](#mcp-server) · [Attackers](#attackers) · [Experiment](#experiment) · [Limitations](#limitations)
 
 ## Screenshots
 
