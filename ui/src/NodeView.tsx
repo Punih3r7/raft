@@ -90,7 +90,7 @@ export function NodeView({
       : 'crashed';
 
   return (
-    <g opacity={alive ? 1 : 0.4}>
+    <g opacity={alive ? 1 : 0.55} className={alive ? 'node-live' : 'node-down'}>
       <defs>
         <linearGradient id={discId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor={tone.light} />

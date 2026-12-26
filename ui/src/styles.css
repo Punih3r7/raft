@@ -161,6 +161,13 @@ h2 {
   font-size: 8.5px;
 }
 
+/* A crashed node is dimmed, so its labels flip to light ink to stay readable. */
+.node-down .node-id,
+.node-down .node-role,
+.node-down .node-meta {
+  fill: #e6edf3;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
