@@ -1,27 +1,27 @@
 === motion, normal preference ===
 matches media query: false
-probe: {"inFlight":4,"animateMotion":4,"dots":14,"tick":16}
-probe: {"inFlight":0,"animateMotion":0,"dots":10,"tick":17}
-probe: {"inFlight":4,"animateMotion":4,"dots":14,"tick":18}
-probe: {"inFlight":4,"animateMotion":4,"dots":14,"tick":19}
+probe: {"inFlight":0,"animateMotion":0,"dots":15,"tick":14}
+probe: {"inFlight":4,"animateMotion":4,"dots":19,"tick":15}
+probe: {"inFlight":4,"animateMotion":4,"dots":19,"tick":16}
+probe: {"inFlight":0,"animateMotion":0,"dots":15,"tick":17}
 === motion, reduced preference ===
 matches media query: true
-probe: {"inFlight":0,"animateMotion":0,"dots":10,"tick":20}
-probe: {"inFlight":4,"animateMotion":0,"dots":14,"tick":21}
-probe: {"inFlight":4,"animateMotion":0,"dots":14,"tick":22}
-probe: {"inFlight":0,"animateMotion":0,"dots":10,"tick":23}
+probe: {"inFlight":4,"animateMotion":0,"dots":19,"tick":18}
+probe: {"inFlight":4,"animateMotion":0,"dots":19,"tick":19}
+probe: {"inFlight":0,"animateMotion":0,"dots":15,"tick":20}
+probe: {"inFlight":4,"animateMotion":0,"dots":19,"tick":21}
 CSS transition duration under reduce: 1e-06s
-back to normal probe: {"inFlight":4,"animateMotion":4,"dots":14,"tick":24}
-back to normal probe: {"inFlight":4,"animateMotion":4,"dots":14,"tick":25}
-back to normal probe: {"inFlight":0,"animateMotion":0,"dots":10,"tick":26}
-back to normal probe: {"inFlight":4,"animateMotion":4,"dots":14,"tick":27}
+back to normal probe: {"inFlight":4,"animateMotion":4,"dots":19,"tick":22}
+back to normal probe: {"inFlight":0,"animateMotion":0,"dots":15,"tick":23}
+back to normal probe: {"inFlight":4,"animateMotion":4,"dots":19,"tick":24}
+back to normal probe: {"inFlight":4,"animateMotion":4,"dots":19,"tick":25}
 === narrow 400px, populated run ===
 boxes: {"arena":{"x":8,"y":108,"w":384,"h":394},"feed":{"x":8,"y":1594,"w":384,"h":117},"timeline":{"x":8,"y":512,"w":384,"h":282}}
 overflow: {"scrollWidth":400,"clientWidth":400}
 arena rendered width: 366
 node-id font px on screen: 11.8
 log strip cell px on screen: 6.1
-smallest tap target: [{"t":"E\nt10\nelection start","w":358,"h":23},{"t":"L\nt12\nleader changed","w":358,"h":23},{"t":"A\nt15\n1 chaos action","w":358,"h":23},{"t":"range","w":160,"h":28}]
+smallest tap target: [{"t":"E\nt10\nelection start","w":358,"h":23},{"t":"L\nt12\nleader changed","w":358,"h":23},{"t":"A\nt13\n1 chaos action","w":358,"h":23},{"t":"range","w":160,"h":28}]
 anything wider than viewport: 
 === desktop 1280, populated run ===
 boxes: {"arena":{"x":145,"y":53,"w":620,"h":583},"feed":{"x":775,"y":783,"w":360,"h":117},"timeline":{"x":145,"y":646,"w":620,"h":292}}
