@@ -45,21 +45,16 @@ export function Timeline({ history, cursor, onScrub, onResumeLive }: TimelinePro
   // Keep the newest ticks in view while following the live run. When the view is
   // scrubbed back, the strip is scrolled to the tick being viewed so the
   // selected cell is actually on screen.
-  const following = cursor === null;
-  const cursorRef = useRef<number | null>(cursor);
-  cursorRef.current = cursor;
-
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
 
-    const index = cursorRef.current;
-    if (index === null) {
+    if (cursor === null) {
       scroller.scrollLeft = scroller.scrollWidth;
       return;
     }
 
-    const cell = scroller.querySelectorAll('.tick')[index];
+    const cell = scroller.querySelectorAll('.tick')[cursor];
     if (cell instanceof HTMLElement) {
       scroller.scrollLeft = Math.max(0, cell.offsetLeft - scroller.clientWidth / 2);
     }

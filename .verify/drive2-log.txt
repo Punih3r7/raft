@@ -1,25 +1,25 @@
 === elect a leader ===
 leader elected: true
-leader: {"leader":4,"tick":14}
+leader: {"leader":4,"tick":12}
 === partition (add N2 to the default Group A of N0,N1) ===
 N2 toggle: aria-pressed false -> false
 partition click: CLICKED
 cut links drawn: 6
 partition status: last action: partition ok
 heal disabled now? false
-feed head: t14
+feed head: t12
 YOU
 partition
 cut [0, 1, 2] from [3, 4]
 attack marker present? mark election,mark leader
 === partition takes effect after ticking ===
 cut links still drawn: 0
-arena: Raft cluster at tick 33. N0 follower term 1, N1 follower term 1, N2 follower term 1, N3 follower term 1, N4 leader term 1.
+arena: Raft cluster at tick 31. N0 follower term 1, N1 follower term 1, N2 follower term 1, N3 follower term 1, N4 leader term 1.
 === heal ===
 heal click: DISABLED
 cut links after heal: 0
 heal disabled again? true
-feed head: t14
+feed head: t12
 DEFENDER
 heal
 all partitions removed
@@ -28,19 +28,19 @@ dead node: null
 === marker-list scrub ===
 marker buttons: 3
 viewed after marker click: Raft cluster at tick 10. N0 follower term 0, N1 follower term 0, N2 follower term 0, N3 follower term 0, N4 candidate term 1.
-timeline head: TIMELINE tick 10 of 33 Back to live
+timeline head: TIMELINE tick 10 of 31 Back to live
 back to live: CLICKED
-viewed after back-to-live: Raft cluster at tick 33. N0 follower term 1, N1 follower term 1, N2 follower term 1, N3 follower term 1, N4 leader term 1.
+viewed after back-to-live: Raft cluster at tick 31. N0 follower term 1, N1 follower term 1, N2 follower term 1, N3 follower term 1, N4 leader term 1.
 === finish run, then replay to completion ===
-live end: tick 42 · Score 31 Healthy ticks 31 / 42 Violations 0
-live label: Raft cluster at tick 42. N0 follower term 1, N1 follower term 1, N2 follower term 1, N3 follower term 1, N4 leader term 1.
+live end: tick 40 · Score 29 Healthy ticks 29 / 40 Violations 0
+live label: Raft cluster at tick 40. N0 follower term 1, N1 follower term 1, N2 follower term 1, N3 follower term 1, N4 leader term 1.
 finish run: CLICKED
-last-run line: Last run: seed 1, human mode, 42 tick(s), score 31. Replay rebuilds the cluster from seed 1 and re-applies its 44 recorded event(s).
+last-run line: Last run: seed 1, human mode, 40 tick(s), score 29. Replay rebuilds the cluster from seed 1 and re-applies its 42 recorded event(s).
 replay click: CLICKED
 replay start tick: 0
-replay reached 42 of 42 (complete: true)
-replay score: Score 31 Healthy ticks 31 / 42 Violations 0
-replay label: Raft cluster at tick 42. N0 follower term 1, N1 follower term 1, N2 follower term 1, N3 follower term 1, N4 leader term 1.
+replay reached 40 of 40 (complete: true)
+replay score: Score 29 Healthy ticks 29 / 40 Violations 0
+replay label: Raft cluster at tick 40. N0 follower term 1, N1 follower term 1, N2 follower term 1, N3 follower term 1, N4 leader term 1.
 LABEL MATCH: true
 SCORE MATCH: true
 playing still? stopped
