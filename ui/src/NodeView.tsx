@@ -1,5 +1,6 @@
 import type { LogEntry, NodeId, NodeState } from '../../engine/src/types';
 import {
+  DOWN_COLOR,
   DIVERGED_COLOR,
   LOG_CELL,
   LOG_GAP,
@@ -64,7 +65,10 @@ export function NodeView({
   leaderEntries,
 }: NodeViewProps) {
   const { x, y } = nodePosition(node.id);
-  const fill = alive ? ROLE_COLORS[node.role] : '#3a4250';
+  const tone = alive ? ROLE_COLORS[node.role] : DOWN_COLOR;
+  // Gradient ids must be unique in the document, so they carry the node id.
+  const discId = `disc-${node.id}`;
+  const haloId = `halo-${node.id}`;
   const span = Math.max(maxElectionTicks - minElectionTicks, 1);
   const remaining = Math.max(node.electionDeadline - tick, 0);
 
@@ -87,13 +91,37 @@ export function NodeView({
 
   return (
     <g opacity={alive ? 1 : 0.4}>
+      <defs>
+        <linearGradient id={discId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={tone.light} />
+          <stop offset="100%" stopColor={tone.dark} />
+        </linearGradient>
+        {/* Halo: solid at the rim, gone by the outer edge. */}
+        <radialGradient id={haloId}>
+          <stop offset="55%" stopColor={tone.glow} stopOpacity="0.34" />
+          <stop offset="100%" stopColor={tone.glow} stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* Soft halo behind the disc. The leader's is stronger, so it stands out
+          even before the eye finds the role label. */}
+      {alive && (
+        <circle
+          cx={x}
+          cy={y}
+          r={NODE_RADIUS * (node.role === 'leader' ? 2.1 : 1.7)}
+          fill={`url(#${haloId})`}
+        />
+      )}
+
       <circle
         cx={x}
         cy={y}
         r={NODE_RADIUS}
-        fill={fill}
-        stroke="#0b1016"
-        strokeWidth={2}
+        fill={`url(#${discId})`}
+        stroke={alive ? tone.light : '#3a4250'}
+        strokeWidth={1.5}
+        strokeOpacity={alive ? 0.9 : 1}
       />
 
       {/* One accent colour per term, as a ring around the node. */}

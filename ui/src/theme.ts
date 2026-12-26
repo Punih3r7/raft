@@ -25,10 +25,33 @@ export const LOG_MAX_CELLS = 12;
 /** Empty slot behind each log cell, so the strip reads as a strip when short. */
 export const LOG_SLOT_COLOR = '#18222e';
 
-export const ROLE_COLORS: Record<Role, string> = {
-  follower: '#2f5d8a',
-  candidate: '#d08a2a',
-  leader: '#2f9e6b',
+/**
+ * Node disc colours. Each role is a two-stop gradient, lit from the top left,
+ * so the disc reads as a lit instrument rather than a flat chip. The fills are
+ * bright and the labels are dark ink, which gives far better contrast than
+ * white on a mid-tone fill: dark ink on these lights measures 8.8:1 (follower),
+ * 13.1:1 (candidate) and 13.3:1 (leader).
+ */
+export interface RoleColor {
+  /** Top-left highlight stop. */
+  light: string;
+  /** Bottom-right shade stop. */
+  dark: string;
+  /** Soft halo drawn behind the disc. */
+  glow: string;
+}
+
+export const ROLE_COLORS: Record<Role, RoleColor> = {
+  follower: { light: '#7fb2ff', dark: '#4a7fd6', glow: '#4a7fd6' },
+  candidate: { light: '#ffcf6b', dark: '#e89a2b', glow: '#e89a2b' },
+  leader: { light: '#5ff0b0', dark: '#22b37a', glow: '#3ddc97' },
+};
+
+/** Crashed node: same lit shape, drained of colour. */
+export const DOWN_COLOR: RoleColor = {
+  light: '#8b97a8',
+  dark: '#566173',
+  glow: '#566173',
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
