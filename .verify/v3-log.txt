@@ -21,8 +21,8 @@
   "x": 138,
   "y": 646,
   "w": 620,
-  "h": 275,
-  "bottom": 922
+  "h": 314,
+  "bottom": 960
  },
  "side": {
   "x": 768,
@@ -56,7 +56,7 @@
  "areas": "none"
 }
 feed beside arena? yes
-side column shorter than arena+timeline? no (side 913 vs 858)
+side column shorter than arena+timeline? no (side 913 vs 897)
 dead space below ring inside panel: 35
 === desktop 1440 ===
 {
@@ -110,8 +110,8 @@ dead space below ring inside panel: 35
   "x": 12,
   "y": 658,
   "w": 615,
-  "h": 275,
-  "bottom": 933
+  "h": 314,
+  "bottom": 972
  }
 }
 overflow at 1024: no
@@ -120,7 +120,7 @@ overflow at 1024: no
  "viewport": 400,
  "page": {
   "scrollWidth": 400,
-  "scrollHeight": 1792
+  "scrollHeight": 1831
  },
  "arenaPanel": {
   "x": 8,
@@ -138,36 +138,36 @@ overflow at 1024: no
   "x": 8,
   "y": 512,
   "w": 384,
-  "h": 265,
-  "bottom": 777
+  "h": 304,
+  "bottom": 816
  },
  "side": {
   "x": 8,
-  "y": 787,
+  "y": 826,
   "w": 384,
   "h": 973,
-  "bottom": 1760
+  "bottom": 1799
  },
  "controls": {
   "x": 8,
-  "y": 787,
+  "y": 826,
   "w": 384,
   "h": 492,
-  "bottom": 1279
+  "bottom": 1318
  },
  "scoreboard": {
   "x": 8,
-  "y": 1289,
+  "y": 1328,
   "w": 384,
   "h": 278,
-  "bottom": 1567
+  "bottom": 1606
  },
  "feed": {
   "x": 8,
-  "y": 1577,
+  "y": 1616,
   "w": 384,
   "h": 183,
-  "bottom": 1760
+  "bottom": 1799
  },
  "columns": "384px",
  "areas": "none"
