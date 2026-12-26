@@ -54,7 +54,7 @@ await sleep(250);
 console.log('shot1 state: ' + (await ev('return window.__v.arenaLabel()')));
 console.log('shot1 status: ' + (await ev('return window.__v.text(".controls .status:last-of-type")')));
 console.log('shot1 filled log cells: ' + (await ev('return [...document.querySelectorAll(".arena rect")].filter((r) => r.getAttribute("fill") !== "#18222e").length')));
-await shoot('.app', './../docs/img/arena-leader.png');
+await shoot('.console-main', './../docs/img/arena-v3-leader.png');
 
 // --- shot 2: leader killed, a new leader elected in a later term ---
 const leader = await ev('return window.__v.leader()');
@@ -68,7 +68,7 @@ await ev('window.__v.click("Pause")');
 await sleep(250);
 console.log('shot2 state: ' + (await ev('return window.__v.arenaLabel()')));
 console.log('shot2 score: ' + (await ev('return window.__v.text(".score-grid")')));
-await shoot('.app', './../docs/img/arena-chaos.png');
+await shoot('.console-main', './../docs/img/arena-v3-chaos.png');
 
 console.log('page errors: ' + (v.pageErrors.length ? JSON.stringify(v.pageErrors) : 'none'));
 await v.close();

@@ -57,7 +57,7 @@ app, seed 1, driven by hand: Play, send a command, kill the leader.
 
 | Healthy cluster, leader elected, one command committed | Leader N4 killed, N3 elected in term 2 (redesigned UI) |
 |---|---|
-| ![leader](docs/img/arena-v2-leader.png) | ![chaos](docs/img/arena-v2-chaos.png) |
+| ![leader](docs/img/arena-v3-leader.png) | ![chaos](docs/img/arena-v3-chaos.png) |
 
 
 ## Layout
@@ -129,13 +129,17 @@ play/pause, step, reset, speed, kill/revive, partition/heal, a drop-rate slider
 and client writes.
 
 Below the arena a timeline records one clickable cell per tick, marked for
-elections, leader changes, attacks and invariant violations, plus a marker list
-that scrubs to the same ticks. An attack feed lists every chaos action with its
-tick, actor, tool and effect. An invariant violation raises an incident card
-naming the broken invariant, the tick, the seed and the two sides that disagree.
+elections, leader changes, attacks and invariant violations, with one role lane
+per node underneath — green where it led, amber while a candidate, hatched while
+crashed — so a leader change reads as a shape across the whole run. Clicking a
+tick or a marker scrubs to it; the strip scrolls to the tick being viewed. An
+attack feed lists every chaos action with its tick, actor, tool and effect. An
+invariant violation raises an incident card naming the broken invariant, the
+tick, the seed and the two sides that disagree.
 
-The layout is two columns above 900px and one column below it, so the feed drops
-under the arena on a phone.
+On a wide screen the layout is two columns that stack independently: the arena
+and timeline on the left, controls, scoreboard and feed on the right. Below
+900px it is one column, so the feed drops under the arena on a phone.
 
 ### Scoreboard
 
