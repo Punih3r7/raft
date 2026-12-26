@@ -1,0 +1,179 @@
+=== desktop 1280 ===
+{
+ "viewport": 1280,
+ "page": {
+  "scrollWidth": 1265,
+  "scrollHeight": 1062
+ },
+ "arenaPanel": {
+  "x": 35,
+  "y": 53,
+  "w": 866,
+  "h": 581,
+  "bottom": 634
+ },
+ "svg": {
+  "w": 600,
+  "h": 538,
+  "viewBox": "480x430"
+ },
+ "timeline": {
+  "x": 35,
+  "y": 702,
+  "w": 866,
+  "h": 275,
+  "bottom": 977
+ },
+ "side": {
+  "x": 911,
+  "y": 53,
+  "w": 320,
+  "h": 981,
+  "bottom": 1034
+ },
+ "controls": {
+  "x": 911,
+  "y": 53,
+  "w": 320,
+  "h": 472,
+  "bottom": 525
+ },
+ "scoreboard": {
+  "x": 911,
+  "y": 535,
+  "w": 320,
+  "h": 306,
+  "bottom": 842
+ },
+ "feed": {
+  "x": 911,
+  "y": 852,
+  "w": 320,
+  "h": 183,
+  "bottom": 1034
+ },
+ "columns": "866px 320px",
+ "areas": "\"arena side\" \"timeline side\""
+}
+feed beside arena? yes
+side column shorter than arena+timeline? no (side 981 vs 856)
+dead space below ring inside panel: 35
+=== desktop 1440 ===
+{
+ "page": {
+  "scrollWidth": 1425,
+  "scrollHeight": 1062
+ },
+ "svg": {
+  "w": 600,
+  "h": 538,
+  "viewBox": "480x430"
+ },
+ "columns": "866px 320px",
+ "feed": {
+  "x": 991,
+  "y": 852,
+  "w": 320,
+  "h": 183,
+  "bottom": 1034
+ },
+ "arenaPanel": {
+  "x": 115,
+  "y": 53,
+  "w": 866,
+  "h": 581,
+  "bottom": 634
+ }
+}
+=== desktop 1024 ===
+{
+ "page": {
+  "scrollWidth": 1009,
+  "scrollHeight": 1079
+ },
+ "columns": "655px 320px",
+ "feed": {
+  "x": 677,
+  "y": 868,
+  "w": 320,
+  "h": 183,
+  "bottom": 1051
+ },
+ "arenaPanel": {
+  "x": 12,
+  "y": 69,
+  "w": 655,
+  "h": 581,
+  "bottom": 651
+ },
+ "timeline": {
+  "x": 12,
+  "y": 718,
+  "w": 655,
+  "h": 275,
+  "bottom": 993
+ }
+}
+overflow at 1024: no
+=== narrow 400 ===
+{
+ "viewport": 400,
+ "page": {
+  "scrollWidth": 400,
+  "scrollHeight": 1792
+ },
+ "arenaPanel": {
+  "x": 8,
+  "y": 108,
+  "w": 384,
+  "h": 394,
+  "bottom": 502
+ },
+ "svg": {
+  "w": 366,
+  "h": 328,
+  "viewBox": "480x430"
+ },
+ "timeline": {
+  "x": 8,
+  "y": 512,
+  "w": 384,
+  "h": 265,
+  "bottom": 777
+ },
+ "side": {
+  "x": 8,
+  "y": 787,
+  "w": 384,
+  "h": 973,
+  "bottom": 1760
+ },
+ "controls": {
+  "x": 8,
+  "y": 787,
+  "w": 384,
+  "h": 492,
+  "bottom": 1279
+ },
+ "scoreboard": {
+  "x": 8,
+  "y": 1289,
+  "w": 384,
+  "h": 278,
+  "bottom": 1567
+ },
+ "feed": {
+  "x": 8,
+  "y": 1577,
+  "w": 384,
+  "h": 183,
+  "bottom": 1760
+ },
+ "columns": "384px",
+ "areas": "\"arena\" \"timeline\" \"side\""
+}
+overflow at 400: no
+order arena -> timeline -> side: yes
+node-id px: 11.8
+=== page errors ===
+page errors: none
