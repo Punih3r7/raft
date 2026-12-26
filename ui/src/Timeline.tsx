@@ -1,4 +1,5 @@
 import type { HistoryEntry, MarkerKind, TimelineMarker } from './useCluster';
+import { RoleLanes } from './RoleLanes';
 
 interface TimelineProps {
   history: readonly HistoryEntry[];
@@ -65,32 +66,38 @@ export function Timeline({ history, cursor, onScrub, onResumeLive }: TimelinePro
         )}
       </div>
 
-      <ol className="timeline-strip" aria-label="Recorded ticks, click to scrub">
-        {history.map((entry, index) => (
-          <li key={entry.tick}>
-            <button
-              type="button"
-              className={index === active ? 'tick on' : 'tick'}
-              aria-current={index === active ? 'step' : undefined}
-              onClick={() => onScrub(index)}
-              title={`tick ${entry.tick}${
-                entry.markers.length > 0
-                  ? `: ${entry.markers.map((marker) => marker.label).join('; ')}`
-                  : ''
-              }`}
-            >
-              <span className="tick-number">{entry.tick}</span>
-              <span className="tick-marks">
-                {entry.markers.map((marker, markerIndex) => (
-                  <span key={markerIndex} className={`mark ${marker.kind}`}>
-                    {MARKER_GLYPHS[marker.kind]}
-                  </span>
-                ))}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      {/* One scroller for the ticks and the lanes, so they scroll together and
+          every lane cell stays under the tick it describes. */}
+      <div className="timeline-scroll">
+        <ol className="timeline-strip" aria-label="Recorded ticks, click to scrub">
+          {history.map((entry, index) => (
+            <li key={entry.tick}>
+              <button
+                type="button"
+                className={index === active ? 'tick on' : 'tick'}
+                aria-current={index === active ? 'step' : undefined}
+                onClick={() => onScrub(index)}
+                title={`tick ${entry.tick}${
+                  entry.markers.length > 0
+                    ? `: ${entry.markers.map((marker) => marker.label).join('; ')}`
+                    : ''
+                }`}
+              >
+                <span className="tick-number">{entry.tick}</span>
+                <span className="tick-marks">
+                  {entry.markers.map((marker, markerIndex) => (
+                    <span key={markerIndex} className={`mark ${marker.kind}`}>
+                      {MARKER_GLYPHS[marker.kind]}
+                    </span>
+                  ))}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+
+        <RoleLanes history={history} />
+      </div>
 
       <ul className="marker-list">
         {markers.length === 0 && <li className="status">No events recorded.</li>}
