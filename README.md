@@ -22,7 +22,7 @@ run is reproducible from its seed.
 | **Live build dashboard** | https://punih3r7.github.io/raft/ (commits and findings, refreshes itself) |
 | **Experiment results** | [docs/results.md](docs/results.md), raw data in [results/](results/) |
 | **The AI attacker session** | [docs/chaos-monkey-session.md](docs/chaos-monkey-session.md), log in [results/llm-session-1.json](results/llm-session-1.json) |
-| **Puku Editor findings** | https://github.com/Punih3r7/puku-errors (6 findings, tool-failure data, screenshots) |
+| **Puku Editor findings** | https://github.com/Punih3r7/puku-errors (8 findings, tool-failure data, screenshots) |
 | **Bug log kept by the agent** | [docs/bug-log.md](docs/bug-log.md) |
 | **Recovery after a power cut** | [docs/RECOVERY.md](docs/RECOVERY.md) |
 
