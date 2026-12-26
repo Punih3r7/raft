@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { HistoryEntry, MarkerKind, TimelineMarker } from './useCluster';
 import { RoleLanes } from './RoleLanes';
 
@@ -39,6 +40,30 @@ export function flattenMarkers(
  */
 export function Timeline({ history, cursor, onScrub, onResumeLive }: TimelineProps) {
   const markers = flattenMarkers(history);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+
+  // Keep the newest ticks in view while following the live run. When the view is
+  // scrubbed back, the strip is scrolled to the tick being viewed so the
+  // selected cell is actually on screen.
+  const following = cursor === null;
+  const cursorRef = useRef<number | null>(cursor);
+  cursorRef.current = cursor;
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+
+    const index = cursorRef.current;
+    if (index === null) {
+      scroller.scrollLeft = scroller.scrollWidth;
+      return;
+    }
+
+    const cell = scroller.querySelectorAll('.tick')[index];
+    if (cell instanceof HTMLElement) {
+      scroller.scrollLeft = Math.max(0, cell.offsetLeft - scroller.clientWidth / 2);
+    }
+  }, [history.length, cursor]);
 
   if (history.length === 0) {
     return (
@@ -68,7 +93,7 @@ export function Timeline({ history, cursor, onScrub, onResumeLive }: TimelinePro
 
       {/* One scroller for the ticks and the lanes, so they scroll together and
           every lane cell stays under the tick it describes. */}
-      <div className="timeline-scroll">
+      <div className="timeline-scroll" ref={scrollerRef}>
         <ol className="timeline-strip" aria-label="Recorded ticks, click to scrub">
           {history.map((entry, index) => (
             <li key={entry.tick}>
