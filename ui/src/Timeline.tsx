@@ -41,23 +41,36 @@ export function flattenMarkers(
 export function Timeline({ history, cursor, onScrub, onResumeLive }: TimelineProps) {
   const markers = flattenMarkers(history);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const cursorRef = useRef<number | null>(cursor);
+  cursorRef.current = cursor;
 
-  // Keep the newest ticks in view while following the live run. When the view is
-  // scrubbed back, the strip is scrolled to the tick being viewed so the
-  // selected cell is actually on screen.
+  // Pins the strip to the tick being viewed: the newest tick while following
+  // the live run, the selected one while scrubbed back. Runs when the run grows,
+  // when the view moves, and when the strip is resized, because a narrower
+  // strip leaves the previous scroll offset showing the wrong window of ticks.
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
 
-    if (cursor === null) {
-      scroller.scrollLeft = scroller.scrollWidth;
-      return;
-    }
+    const pin = () => {
+      const index = cursorRef.current;
+      if (index === null) {
+        scroller.scrollLeft = scroller.scrollWidth;
+        return;
+      }
 
-    const cell = scroller.querySelectorAll('.tick')[cursor];
-    if (cell instanceof HTMLElement) {
-      scroller.scrollLeft = Math.max(0, cell.offsetLeft - scroller.clientWidth / 2);
-    }
+      const cell = scroller.querySelectorAll('.tick')[index];
+      if (cell instanceof HTMLElement) {
+        scroller.scrollLeft = Math.max(0, cell.offsetLeft - scroller.clientWidth / 2);
+      }
+    };
+
+    pin();
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(pin);
+    observer.observe(scroller);
+    return () => observer.disconnect();
   }, [history.length, cursor]);
 
   if (history.length === 0) {
