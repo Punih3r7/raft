@@ -35,7 +35,7 @@ export function App() {
       />
 
       <main className="console-grid">
-        <div className="console-main">
+        <div className="zone-arena">
           <Arena
             nodes={frame.nodes}
             alive={frame.alive}
@@ -44,14 +44,18 @@ export function App() {
             tick={frame.tick}
             reducedMotion={reducedMotion}
           />
+        </div>
 
+        <div className="zone-timeline">
           <Timeline
             history={cluster.history}
             cursor={cluster.cursor}
             onScrub={cluster.scrubTo}
             onResumeLive={cluster.resumeLive}
           />
+        </div>
 
+        <aside className="zone-side">
           <Controls
             frame={frame}
             playing={cluster.playing}
@@ -90,9 +94,7 @@ export function App() {
           />
 
           {note && <p className="status">{note}</p>}
-        </div>
 
-        <aside className="console-side">
           <AttackFeed entries={cluster.feed} viewedTick={frame.tick} />
         </aside>
       </main>

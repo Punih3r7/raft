@@ -39,9 +39,9 @@ body {
 }
 
 .app {
-  max-width: 1180px;
+  max-width: 1220px;
   margin: 0 auto;
-  padding: 16px 12px 40px;
+  padding: 12px 12px 28px;
 }
 
 .panel {
@@ -49,7 +49,6 @@ body {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 12px;
-  margin-bottom: 12px;
 }
 
 h1,
@@ -69,11 +68,15 @@ h2 {
 /* Console header */
 
 .console-header {
-  padding: 4px 2px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  padding: 2px 2px 10px;
 }
 
 .console-kicker {
-  margin: 0 0 2px;
+  margin: 0;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.18em;
@@ -81,28 +84,57 @@ h2 {
 }
 
 .console-header h1 {
-  font-size: 22px;
+  font-size: 20px;
 }
 
 .console-sub {
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--muted);
-  font-size: 13px;
-  max-width: 62ch;
+  font-size: 12.5px;
+  flex: 1 1 320px;
 }
 
-/* Grid: arena + timeline + controls on the left, feed on the right. */
+/*
+ * Grid. On a wide screen the arena and the timeline share the left column and
+ * the controls, scoreboard and feed stack in a fixed right column, so the
+ * page is two columns tall rather than one very long one. Below 900px it is a
+ * single column: arena, timeline, then the side stack.
+ */
 
 .console-grid {
   display: grid;
+  grid-template-areas:
+    'arena'
+    'timeline'
+    'side';
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: 10px;
+  align-items: start;
+}
+
+.zone-arena {
+  grid-area: arena;
+  min-width: 0;
+}
+
+.zone-timeline {
+  grid-area: timeline;
+  min-width: 0;
+}
+
+.zone-side {
+  grid-area: side;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
 }
 
 @media (min-width: 900px) {
   .console-grid {
+    grid-template-areas:
+      'arena side'
+      'timeline side';
     grid-template-columns: minmax(0, 1fr) 320px;
-    align-items: start;
   }
 }
 
@@ -115,6 +147,9 @@ h2 {
 .arena {
   display: block;
   width: 100%;
+  /* Cap the ring so it does not balloon on a wide screen. */
+  max-width: 600px;
+  margin: 0 auto;
   height: auto;
   background: var(--panel-2);
   border-radius: 8px;
@@ -355,7 +390,7 @@ h2 {
 /* Incident card */
 
 .incident {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   padding: 12px 14px;
   border: 1px solid var(--danger);
   border-left-width: 5px;

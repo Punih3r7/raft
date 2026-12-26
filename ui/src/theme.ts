@@ -4,11 +4,13 @@ import type { NodeId, Role } from '../../engine/src/types';
  * Geometry for the ring. The viewBox is deliberately narrow so that on a
  * phone the whole ring still scales to a readable size: at a 360px viewport
  * width the scale is about 0.75, which keeps 13px SVG text near 10px on screen.
+ * The height is trimmed to the drawn extent (node arcs at the top, log strips
+ * at the bottom) so the panel carries no dead band on a wide screen.
  */
 export const VIEW_WIDTH = 480;
-export const VIEW_HEIGHT = 500;
+export const VIEW_HEIGHT = 430;
 export const CENTER_X = VIEW_WIDTH / 2;
-export const CENTER_Y = 235;
+export const CENTER_Y = 215;
 export const RING_RADIUS = 150;
 export const NODE_RADIUS = 30;
 /** Term accent ring, drawn just outside the node disc. */
