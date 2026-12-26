@@ -58,13 +58,13 @@ const measure = () =>
     return {
       viewport: window.innerWidth,
       page: { scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight },
-      arenaPanel: rect('.zone-arena .panel'),
+      arenaPanel: rect('.console-main .arena-panel'),
       svg: { w: Math.round(sr.width), h: Math.round(sr.height), viewBox: box.width + 'x' + box.height },
-      timeline: rect('.zone-timeline .panel'),
-      side: rect('.zone-side'),
-      controls: rect('.zone-side .controls'),
-      scoreboard: rect('.zone-side .scoreboard'),
-      feed: rect('.zone-side .feed'),
+      timeline: rect('.console-main .timeline'),
+      side: rect('.console-side'),
+      controls: rect('.console-side .controls'),
+      scoreboard: rect('.console-side .scoreboard'),
+      feed: rect('.console-side .feed'),
       columns: getComputedStyle(document.querySelector('.console-grid')).gridTemplateColumns,
       areas: getComputedStyle(document.querySelector('.console-grid')).gridTemplateAreas,
     };
@@ -78,7 +78,7 @@ log(JSON.stringify(d, null, 1));
 log('feed beside arena? ' + (d.feed.x > d.arenaPanel.x + d.arenaPanel.w - 1 ? 'yes' : 'no'));
 log('side column shorter than arena+timeline? ' + (d.side.h <= d.arenaPanel.h + d.timeline.h ? 'yes' : `no (side ${d.side.h} vs ${d.arenaPanel.h + d.timeline.h})`));
 log('dead space below ring inside panel: ' + (await ev(`
-  const p = document.querySelector('.zone-arena .panel').getBoundingClientRect();
+  const p = document.querySelector('.console-main .arena-panel').getBoundingClientRect();
   const s = document.querySelector('.arena').getBoundingClientRect();
   return Math.round(p.bottom - s.bottom);
 `)));

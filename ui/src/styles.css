@@ -95,46 +95,38 @@ h2 {
 }
 
 /*
- * Grid. On a wide screen the arena and the timeline share the left column and
- * the controls, scoreboard and feed stack in a fixed right column, so the
- * page is two columns tall rather than one very long one. Below 900px it is a
- * single column: arena, timeline, then the side stack.
+ * Grid. Two independent columns on a wide screen: the arena and timeline on
+ * the left, controls, scoreboard and feed on the right. Each column stacks on
+ * its own, so a tall right column never stretches the left one and the panels
+ * keep a fixed gap. Below 900px it is one column: arena, timeline, side stack.
  */
 
 .console-grid {
   display: grid;
-  grid-template-areas:
-    'arena'
-    'timeline'
-    'side';
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   align-items: start;
 }
 
-.zone-arena {
-  grid-area: arena;
-  min-width: 0;
-}
-
-.zone-timeline {
-  grid-area: timeline;
-  min-width: 0;
-}
-
-.zone-side {
-  grid-area: side;
+.console-main,
+.console-side {
   display: grid;
   gap: 10px;
   min-width: 0;
 }
 
+/* Grid items default to min-content width, which the timeline strip can blow
+   past. Without this the left column overflows its track on a narrow screen. */
+.console-main > *,
+.console-side > * {
+  min-width: 0;
+}
+
 @media (min-width: 900px) {
   .console-grid {
-    grid-template-areas:
-      'arena side'
-      'timeline side';
-    grid-template-columns: minmax(0, 1fr) 320px;
+    /* Sized to the ring, so the arena panel is not padded with empty bands. */
+    grid-template-columns: minmax(0, 620px) minmax(300px, 360px);
+    justify-content: center;
   }
 }
 
@@ -147,9 +139,6 @@ h2 {
 .arena {
   display: block;
   width: 100%;
-  /* Cap the ring so it does not balloon on a wide screen. */
-  max-width: 600px;
-  margin: 0 auto;
   height: auto;
   background: var(--panel-2);
   border-radius: 8px;
