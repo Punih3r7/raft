@@ -13,9 +13,9 @@ run is reproducible from its seed.
 Captured from the built arena (`docs/arena`) in headless Chromium, cropped to the
 app, seed 1, driven by hand: Play, send a command, kill the leader.
 
-| Healthy cluster, leader elected, one command committed | Leader N4 killed, N0 elected in term 2 |
+| Healthy cluster, leader elected, one command committed | Leader N4 killed, N3 elected in term 2 (redesigned UI) |
 |---|---|
-| ![leader](docs/img/arena-leader.png) | ![chaos](docs/img/arena-chaos.png) |
+| ![leader](docs/img/arena-v2-leader.png) | ![chaos](docs/img/arena-v2-chaos.png) |
 
 
 ## Layout
