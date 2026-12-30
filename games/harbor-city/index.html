@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Harbor City Demo</title>
+<link rel="icon" href="data:," />
+<style>
+  :root { --hud: #e9edf2; --shadow: rgba(0,0,0,.65); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f14; color: var(--hud);
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; user-select: none; text-shadow: 0 1px 3px var(--shadow); }
+  #hud.hidden { display: none; }
+
+  #minimap-wrap { position: absolute; left: 18px; bottom: 18px; width: 190px; height: 190px;
+    border: 2px solid rgba(255,255,255,.35); border-radius: 6px; overflow: hidden; background: #10151c; }
+  #minimap { width: 100%; height: 100%; display: block; }
+  #bars { position: absolute; left: 18px; bottom: 216px; width: 190px; }
+  .bar { height: 9px; margin-top: 5px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.25); border-radius: 2px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 100%; }
+  #health { background: #57d38c; }
+  #armor { background: #6aa8ff; }
+
+  #topright { position: absolute; right: 20px; top: 16px; text-align: right; }
+  #money { font-size: 26px; font-weight: 700; color: #9be36b; letter-spacing: .5px; }
+  #stars { font-size: 24px; letter-spacing: 3px; color: rgba(255,255,255,.22); margin-top: 2px; }
+  #stars b { color: #ffd24a; font-weight: 700; }
+  #weapon { margin-top: 6px; font-size: 15px; }
+  #weapon small { opacity: .75; }
+
+  #clock { position: absolute; left: 20px; top: 16px; font-size: 15px; opacity: .9; }
+  #fps { position: absolute; left: 20px; top: 38px; font-size: 12px; opacity: .75; font-variant-numeric: tabular-nums; }
+  #fps.hidden { display: none; }
+
+  #speedo { position: absolute; right: 22px; bottom: 22px; text-align: right; display: none; }
+  #speedo .v { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  #speedo .u { font-size: 13px; opacity: .8; letter-spacing: 1px; }
+  #speedo .car { font-size: 14px; opacity: .85; margin-bottom: 4px; }
+  #speedo .dmg { width: 150px; height: 6px; margin: 8px 0 0 auto; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.25); }
+  #speedo .dmg i { display: block; height: 100%; background: #e2543d; width: 100%; }
+
+  #objective { position: absolute; left: 50%; transform: translateX(-50%); bottom: 26px; max-width: 62vw;
+    padding: 7px 16px; background: rgba(8,11,15,.62); border-radius: 4px; font-size: 15px; text-align: center; }
+  #objective:empty { display: none; }
+  #prompt { position: absolute; left: 50%; transform: translateX(-50%); bottom: 74px; font-size: 15px;
+    padding: 5px 12px; background: rgba(8,11,15,.5); border-radius: 4px; }
+  #prompt:empty { display: none; }
+  #toast { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); font-size: 17px; text-align: center; }
+  #toast:empty { display: none; }
+
+  #crosshair { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; display: none; }
+  #crosshair::before, #crosshair::after { content: ""; position: absolute; background: rgba(255,255,255,.9); box-shadow: 0 0 2px #000; }
+  #crosshair::before { left: 10px; top: 0; width: 2px; height: 22px; }
+  #crosshair::after { top: 10px; left: 0; height: 2px; width: 22px; }
+
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column;
+    background: rgba(6,9,13,.78); text-align: center; padding: 24px; }
+  .overlay.show { display: flex; }
+  .overlay h1 { font-size: 46px; margin: 0 0 6px; letter-spacing: 1px; }
+  .overlay h2 { font-size: 20px; margin: 0 0 18px; font-weight: 500; opacity: .85; }
+  .overlay .panel { width: min(680px, 92vw); max-height: 86vh; overflow: auto; text-align: left;
+    background: rgba(14,19,26,.92); border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 18px 22px; }
+  .overlay button { pointer-events: auto; font: inherit; font-size: 15px; color: #0b0f14; background: #e9edf2;
+    border: 0; border-radius: 4px; padding: 9px 18px; margin: 6px 6px 0 0; cursor: pointer; }
+  .overlay button.ghost { background: transparent; color: #e9edf2; border: 1px solid rgba(255,255,255,.35); }
+  .overlay button:hover { filter: brightness(1.1); }
+  .row { display: flex; align-items: center; gap: 10px; margin: 8px 0; flex-wrap: wrap; }
+  .row label { min-width: 120px; opacity: .85; }
+  .row select, .row input { pointer-events: auto; font: inherit; font-size: 14px; background: #1b2430; color: #e9edf2;
+    border: 1px solid rgba(255,255,255,.25); border-radius: 4px; padding: 5px 8px; }
+  table.keys { border-collapse: collapse; width: 100%; font-size: 14px; }
+  table.keys td { padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  table.keys td:first-child { white-space: nowrap; color: #ffd24a; font-weight: 600; width: 42%; }
+  #wasted h1 { color: #e2543d; font-size: 64px; letter-spacing: 6px; }
+  #passed h1 { color: #ffd24a; font-size: 52px; }
+  .small { font-size: 13px; opacity: .75; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0b0f14; font-size: 18px; }
+  #loading.hidden { display: none; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="clock">09:00</div>
+  <div id="fps" class="hidden">0 FPS</div>
+  <div id="topright">
+    <div id="money">$0</div>
+    <div id="stars"></div>
+    <div id="weapon"></div>
+  </div>
+  <div id="bars">
+    <div class="bar"><i id="armor"></i></div>
+    <div class="bar"><i id="health"></i></div>
+  </div>
+  <div id="minimap-wrap"><canvas id="minimap" width="190" height="190"></canvas></div>
+  <div id="speedo">
+    <div class="car" id="carname"></div>
+    <div class="v" id="speed">0</div>
+    <div class="u">KM/H</div>
+    <div class="dmg"><i id="cardmg"></i></div>
+  </div>
+  <div id="objective"></div>
+  <div id="prompt"></div>
+  <div id="toast"></div>
+  <div id="crosshair"></div>
+</div>
+
+<div id="title" class="overlay">
+  <h1>Harbor City Demo</h1>
+  <h2>An original open-world crime sandbox &mdash; vertical slice</h2>
+  <div class="panel">
+    <p>You are a courier with a debt. Steal a car, pick up the package at the docks-side depot, and deliver it before the clock runs out. The police will notice.</p>
+    <p class="small">Everything on screen is generated in code: no downloaded art, audio or maps.</p>
+    <div class="row">
+      <label for="quality-title">Quality</label>
+      <select id="quality-title">
+        <option value="low">Low</option>
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+      </select>
+    </div>
+    <div style="margin-top:14px">
+      <button id="btn-start">Start</button>
+      <button id="btn-help-title" class="ghost">Controls</button>
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="overlay">
+  <h1>Paused</h1>
+  <div class="panel">
+    <div class="row"><label>City seed</label><span id="seed"></span></div>
+    <div class="row">
+      <label for="quality">Quality</label>
+      <select id="quality">
+        <option value="low">Low</option>
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="mute">Audio</label>
+      <button id="btn-mute" class="ghost">Sound: on</button>
+    </div>
+    <div style="margin-top:12px">
+      <button id="btn-resume">Resume</button>
+      <button id="btn-help" class="ghost">Controls</button>
+    </div>
+  </div>
+</div>
+
+<div id="help" class="overlay">
+  <h2>Controls</h2>
+  <div class="panel">
+    <table class="keys">
+      <tr><td>W A S D</td><td>Move / drive</td></tr>
+      <tr><td>Mouse</td><td>Look around (click the view to capture the mouse)</td></tr>
+      <tr><td>Shift</td><td>Sprint</td></tr>
+      <tr><td>Space</td><td>Jump &middot; handbrake in a car</td></tr>
+      <tr><td>F</td><td>Enter / exit a car</td></tr>
+      <tr><td>1 / 2</td><td>Pistol / SMG</td></tr>
+      <tr><td>Right mouse</td><td>Aim</td></tr>
+      <tr><td>Left mouse</td><td>Fire</td></tr>
+      <tr><td>R</td><td>Reload</td></tr>
+      <tr><td>H</td><td>Horn</td></tr>
+      <tr><td>L</td><td>Headlights</td></tr>
+      <tr><td>M</td><td>Start the package job (at the depot marker)</td></tr>
+      <tr><td>F3</td><td>FPS counter</td></tr>
+      <tr><td>Esc / P</td><td>Pause</td></tr>
+    </table>
+    <div style="margin-top:12px"><button id="btn-help-close">Close</button></div>
+  </div>
+</div>
+
+<div id="wasted" class="overlay"><h1>WASTED</h1><h2 id="wasted-sub">Patched up at the hospital. Medical bills deducted.</h2></div>
+<div id="passed" class="overlay"><h1>MISSION PASSED</h1><h2 id="passed-sub"></h2><div><button id="btn-passed">Continue</button></div></div>
+
+<div id="loading">Building Harbor City&hellip;</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

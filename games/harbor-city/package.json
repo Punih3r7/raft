@@ -1,0 +1,23 @@
+{
+  "name": "harbor-city-demo",
+  "version": "0.1.0",
+  "description": "Harbor City Demo: an original open-world crime sandbox for the browser.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test": "npm run build && node test/smoke.mjs",
+    "test:unit": "node test/unit.mjs",
+    "shots": "node test/shots.mjs"
+  },
+  "dependencies": {
+    "cannon-es": "^0.20.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.55.1",
+    "vite": "^8.4.6"
+  }
+}
