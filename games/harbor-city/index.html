@@ -180,6 +180,18 @@
 <div id="passed" class="overlay"><h1>MISSION PASSED</h1><h2 id="passed-sub"></h2><div><button id="btn-passed">Continue</button></div></div>
 
 <div id="loading">Building Harbor City&hellip;</div>
+<script>
+  // The module script below is blocked when this source file is opened from
+  // disk, which otherwise leaves the loading text up for ever. Say what to do.
+  setTimeout(function () {
+    var l = document.getElementById('loading');
+    if (window.__game || !l || l.classList.contains('hidden')) return;
+    if (l.textContent.indexOf('Building Harbor City') !== 0) return;
+    if (location.protocol === 'file:') {
+      l.innerHTML = 'This file is the Vite source entry and cannot run from disk.<br>Open <b>dist/index.html</b> (after <b>npm run build</b>), or run <b>npm run dev</b> and open the printed URL.';
+    }
+  }, 4000);
+</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

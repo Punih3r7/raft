@@ -458,7 +458,10 @@ window.addEventListener('DOMContentLoaded', () => {
     console.error(err);
     const l = $('loading');
     l.classList.remove('hidden');
-    l.textContent = `Could not start: ${err.message}`;
+    const webgl = /webgl/i.test(err.message);
+    l.innerHTML = webgl
+      ? 'Harbor City needs WebGL, and this browser could not create a WebGL context.<br>Turn on hardware acceleration in the browser settings, or try another browser, then reload.'
+      : `Could not start: ${String(err.message).replace(/</g, '&lt;')}`;
     return;
   }
   // Exposed for the headless tests and for poking at the game from the console.

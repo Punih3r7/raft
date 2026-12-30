@@ -6,7 +6,7 @@ five-star wanted level with police pursuit, and one timed delivery mission.
 
 Everything on screen is generated in code — no downloaded art, audio, maps or
 fonts — so there is nothing to license and the whole game is one ~750 kB
-script (about 196 kB gzipped, well under the 20 MB budget).
+file (about 199 kB gzipped, well under the 20 MB budget).
 
 ![On foot](docs/img/onfoot.png)
 
@@ -25,17 +25,29 @@ script (about 196 kB gzipped, well under the 20 MB budget).
 
 ```bash
 npm install
+npm run build      # produces dist/index.html — one self-contained file
 npm run dev        # dev server, open the printed URL
-npm run build      # production build into dist/
 npm run preview    # serve dist/ on http://127.0.0.1:4173
 npm run test:unit  # city generation and math checks (no browser)
 npm test           # build + headless smoke test
 npm run shots      # regenerate docs/img/*.png
 ```
 
-`npm run dev` or `npm run preview` is the supported way to play; opening
-`index.html` straight from disk will not work because browsers refuse to load
-ES modules from `file://`.
+There are three ways to play:
+
+| What you open | Works? |
+| --- | --- |
+| `dist/index.html` (after `npm run build`), double-clicked | Yes. The build is one self-contained file with the script inlined, so it runs from `file://` |
+| `http://127.0.0.1:4173/` after `npm run preview` | Yes |
+| The `npm run dev` URL | Yes, with hot reload |
+
+The repository's top-level `index.html` is the Vite source entry, not the
+game file. Opened from disk it cannot load its module script (browsers block
+module scripts on `file://`) and now says so on screen after four seconds
+instead of hanging on "Building Harbor City…".
+
+If the page says WebGL could not be created, the browser has hardware
+acceleration switched off; turn it on or try another browser.
 
 ## Controls
 
@@ -122,7 +134,8 @@ src/
   ui/                  menu.js
 test/
   unit.mjs             19 checks on city generation, routing and math
-  smoke.mjs            21 headless browser checks
+  smoke.mjs            22 headless browser checks, including one that plays
+                       dist/index.html from file://
   shots.mjs            the four screenshot scenarios
 ```
 

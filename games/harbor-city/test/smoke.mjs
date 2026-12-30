@@ -318,13 +318,34 @@ try {
     if (!r.ok) failed++;
     console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.info ? `  (${r.info})` : ''}`);
   }
+
+  // The build must also run when dist/index.html is opened straight from disk.
+  // The first page is closed first: two software-GL games at once starve each other.
+  await page.close();
+  const disk = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  disk.setDefaultTimeout(45000);
+  disk.on('pageerror', (e) => errors.push(`file:// pageerror: ${e.message}`));
+  disk.on('console', (m) => { if (m.type() === 'error') errors.push(`file:// console: ${m.text()}`); });
+  try {
+    await disk.goto(`file://${resolve(project, 'dist/index.html')}`, { waitUntil: 'domcontentloaded' });
+    await disk.waitForFunction(() => window.__game && window.__game.state === 'title', null, { timeout: 30000 });
+    await disk.click('#btn-start');
+    await disk.waitForFunction(() => window.__game.state === 'playing', null, { timeout: 10000 });
+    await disk.waitForTimeout(800);
+    const info = await disk.evaluate(() => ({ cars: window.__game.cars.length, peds: window.__game.peds.list.length }));
+    console.log(`PASS  dist/index.html runs from file://  (${info.cars} cars, ${info.peds} pedestrians)`);
+  } catch (err) {
+    failed++;
+    console.log(`FAIL  dist/index.html runs from file://  (${err.message.split('\n')[0]})`);
+  }
+  await disk.close();
   if (errors.length) {
     failed += errors.length;
     for (const e of errors) console.log(`FAIL  ${e}`);
   } else {
     console.log('PASS  no page or console errors');
   }
-  console.log(`\n${results.length + 1 - failed}/${results.length + 1} checks passed`);
+  console.log(`\n${results.length + 2 - failed}/${results.length + 2} checks passed`);
   process.exitCode = failed ? 1 : 0;
 } catch (err) {
   console.error('smoke test could not run:', err.message);
