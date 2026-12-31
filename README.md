@@ -23,7 +23,7 @@ run is reproducible from its seed.
 | **Raft explained + system design** | [docs/raft-design.md](docs/raft-design.md) |
 | **Experiment results** | [docs/results.md](docs/results.md), raw data in [results/](results/) |
 | **The AI attacker session** | [docs/chaos-monkey-session.md](docs/chaos-monkey-session.md), log in [results/llm-session-1.json](results/llm-session-1.json) |
-| **Puku Editor findings** | https://github.com/Punih3r7/puku-errors (8 findings, tool-failure data, screenshots) |
+| **Puku Editor findings** | https://github.com/Punih3r7/puku-errors (9 findings, tool-failure data, screenshots) |
 | **Bug log kept by the agent** | [docs/bug-log.md](docs/bug-log.md) |
 | **Recovery after a power cut** | [docs/RECOVERY.md](docs/RECOVERY.md) |
 
@@ -115,7 +115,7 @@ node mcp/server.mjs --bug=skipLogUpToDateCheck   # MCP server with a planted bug
 
 ## Contents
 
-[Raft in simple words](#raft-in-simple-words) · [Screenshots](#screenshots) · [Layout](#layout) · [Requirements](#requirements) · [Engine tests](#engine-tests) · [UI](#ui) · [Seed hunt](#seed-hunt) · [MCP server](#mcp-server) · [Attackers](#attackers) · [Experiment](#experiment) · [Limitations](#limitations)
+[Raft in simple words](#raft-in-simple-words) · [Screenshots](#screenshots) · [Layout](#layout) · [Requirements](#requirements) · [Engine tests](#engine-tests) · [UI](#ui) · [Seed hunt](#seed-hunt) · [MCP server](#mcp-server) · [Attackers](#attackers) · [Experiment](#experiment) · [Videos](#videos) · [Limitations](#limitations)
 
 ## Screenshots
 
@@ -349,6 +349,57 @@ schedule with no action budget and no per-action tick spacing, while an attacker
 chooses one action at a time from a `get_state` snapshot. "First violating seed"
 is how many seeds the hunt needed to see the bug once — 5 for
 `skipLogUpToDateCheck`, 69 for `commitOldTermEntries` — not a requirement.
+
+## Videos
+
+Twelve videos are delivered in `docs/`. **None of them was made by a Puku skill.**
+The explainer and story films come from the `explainroo` command-line tool
+(`npx --yes explainroo`, v0.6.2); the two gameplay recordings come from this
+project's own Playwright recorders in `.verify/video/` and `.verify/gameplay/`.
+
+| Video | Made with | Puku skill | Model | Requests | Input tokens | Wall time |
+|---|---|---|---|---:|---:|---:|
+| `raft-chaos-arena-demo.mp4` | `.verify/video/record.mjs` (Playwright) | none | deepseek-flash | 335 | 41,814,344 | 154 min |
+| `raft-chaos-arena-explainer.mp4` + `-vertical.mp4` | explainroo CLI | none | deepseek-flash | 93 | 15,682,841 | 53 min |
+| `the-girl-who-lit-the-dawn.mp4` | explainroo CLI | none | opus-4.8 | 150 | 16,124,084 | 64 min |
+| `the-lamplighter-of-low-tide.mp4` | explainroo CLI | none | opus-4.8 | 52 | 8,868,386 | 142 min |
+| `the-cartographer-of-small-things.mp4` | explainroo CLI | none | opus-4.8 | 39 | 3,742,726 | 160 min |
+| `arena-shooter-gameplay.mp4` | `.verify/gameplay/record.mjs` (Playwright) | none | opus-4.8 | 21 | 2,236,983 | 51 min |
+| the three story `-vertical.mp4` cuts, together | explainroo CLI | none | opus-4.8 | 38 | 5,569,271 | 38 min |
+| `raft-chaos-arena-gameplay-explainer.mp4` | explainroo CLI | `video-use` read, not used to build it | opus-4.8 | 66 | 11,320,939 | 59 min |
+| `raft-chaos-arena-gameplay-explainer-v2.mp4` (original render) | explainroo CLI | none | opus-4.8 | 40 | 2,569,853 | 25 min |
+| v2 watermark removal (re-render of the same film) | explainroo CLI, renderer patched | none | opus-4.8 | 167 | 25,244,325 | 488 min |
+| **Total** | | | | **1,001** | **133,173,752** | |
+
+**How the numbers were measured**
+
+- **Requests** are model responses recorded in the editor's chat log
+  (`~/.config/Puku/puku-chat-progress.sqlite`), deduplicated by run and
+  timestamp. A response counts towards a video when the nearest command or file
+  event before it named that video's project and the response fell inside the
+  video's UTC production window.
+- **Wall time** is the length of that production window, not render time.
+  Render times measured separately: the clean v2 re-render took 12 min 41 s for
+  4,386 frames (3 workers, 6 chunks); a 180-frame v2 benchmark took 72.9 s;
+  sample renders of the other films took 54–95 s; the demo recorder takes about
+  4.6 minutes per full run; the gameplay recorder wrote 70.7 s of video in
+  2,513 s of wall time.
+- **Input tokens only.** The editor log stores no output-token counts.
+- **The table covers the production windows only.** The whole log holds about
+  3,400 responses and 377 million input tokens, most of it other work in this
+  repository. Moving a window boundary shifts individual rows by roughly 20%.
+- **There is no project or folder named `hilr`.** These figures come from this
+  repository's own editor sessions.
+
+**Skills**
+
+- `video-use` was linked into `~/.puku/skills` on 2026-12-28. Its timeline
+  helper was run against the already-finished demo video, and its `SKILL.md` was
+  read once, in the run that built the first gameplay explainer. No delivered
+  video was produced by it.
+- The `explainroo.com` watermark is drawn by explainroo's own renderer, not by
+  a skill. Nine of the ten explainroo videos still carry it; only
+  `raft-chaos-arena-gameplay-explainer-v2.mp4` was re-rendered without it.
 
 ## Limitations
 
